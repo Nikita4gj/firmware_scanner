@@ -1,15 +1,17 @@
+#include <otsos/version.hpp>
+
 #include <iostream>
 #include <cstdlib>
 
-#include "version.hpp"
-
 int main(int argc, char** argv)
 {
-    std::cout << "Hello from cli" << std::endl;
-    std::cout << "Version: " << otsos::version() << std::endl; 
-    std::cout << "Argv: " << std::endl;
+    std::ios::sync_with_stdio(false);
+
+    std::cout << "Hello from cli\n";
+    std::cout << "Version: " << otsos::version() << "\n"; 
+    std::cout << "Argv: \n";
     for(int i = 0; i < argc; ++i)
-        std::cout << argv[i] << std::endl;
+        std::cout << argv[i] << "\n";
 
     return EXIT_SUCCESS;
 }

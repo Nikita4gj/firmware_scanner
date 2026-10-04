@@ -1,4 +1,4 @@
-#include "version.hpp"
+#include <otsos/version.hpp>
 
 namespace otsos {
 
