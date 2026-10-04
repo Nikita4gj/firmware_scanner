@@ -3,6 +3,7 @@
 /build-*/
 /bin/
 /lib/
+compile_commands.json
 
 # Объектники и бинарники
 *.o

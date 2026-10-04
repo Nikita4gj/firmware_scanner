@@ -1,0 +1,107 @@
+{
+    "version": 6,
+
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Ninja Multi-Config",
+            "binaryDir": "${sourceDir}/build/${presetName}"
+        },
+        {
+            "name": "default",
+            "displayName": "Сборка проекта",
+            "inherits": "base"
+        }
+    ],
+
+    "buildPresets": [
+        {
+            "name": "debug",
+            "configurePreset": "default",
+            "configuration": "Debug"
+        },
+        {
+            "name": "release",
+            "configurePreset": "default",
+            "configuration": "Release"
+        },
+        {
+            "name": "asan",
+            "configurePreset": "default",
+            "configuration": "Asan"
+        },
+        {
+            "name": "coverage",
+            "configurePreset": "default",
+            "configuration": "Coverage"
+        },
+        {
+            "name": "coverage-report",
+            "inherits": "coverage",
+            "targets": [ "coverage-report" ]
+        }
+    ],
+
+    "testPresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "configurePreset": "default",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "debug",
+            "inherits": "base",
+            "configuration": "Debug"
+        },
+        {
+            "name": "asan",
+            "inherits": "base",
+            "configuration": "Asan",
+            "environment": {
+                "ASAN_OPTIONS":  "abort_on_error=1",
+                "UBSAN_OPTIONS": "print_stacktrace=1:abort_on_error=1"
+            }
+        },
+        {
+            "name": "coverage",
+            "inherits": "base",
+            "configuration": "Coverage"
+        }
+    ],
+
+    "workflowPresets": [
+        {
+            "name": "asan",
+            "displayName": "Санитайзеры и тесты",
+            "steps": [
+                { "type": "configure", "name": "default"         },
+                { "type": "build",     "name": "asan"            },
+                { "type": "test",      "name": "asan"            }
+            ]
+        },
+        {
+            "name": "coverage",
+            "displayName": "Тесты и покрытие",
+            "steps": [
+                { "type": "configure", "name": "default"         },
+                { "type": "build",     "name": "coverage"        },
+                { "type": "test",      "name": "coverage"        },
+                { "type": "build",     "name": "coverage-report" }
+            ]
+        }, 
+        {
+            "name": "asan-coverage",
+            "displayName": "Санитайзеры, тесты и покрытие",
+            "steps": [
+                { "type": "configure", "name": "default"         },
+                { "type": "build",     "name": "asan"            },
+                { "type": "test",      "name": "asan"            },
+                { "type": "build",     "name": "coverage"        },
+                { "type": "test",      "name": "coverage"        },
+                { "type": "build",     "name": "coverage-report" }
+            ]
+        }
+    ]
+}
