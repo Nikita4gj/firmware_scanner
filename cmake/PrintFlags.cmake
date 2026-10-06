@@ -1,3 +1,5 @@
+include_guard(GLOBAL)
+
 option(OTSOS_PRINT_FLAGS "Печатать конфигурацию сборки при настройке" ON)
 
 #* Вызывать в конце корневого CMakeLists: функция читает свойства целей,
@@ -39,7 +41,7 @@ function(otsos_print_flags)
 
     message(STATUS "--- Покрытие ---")
 
-    if(OTSOS_COVERAGE_COMMAND)
+    if(OTSOS_COVERAGE_SUPPORTED)
         list(JOIN OTSOS_COVERAGE_COMMAND " " coverage_line)
         list(JOIN OTSOS_COVERAGE_CLEAN_COMMAND " " clean_line)
 
@@ -65,11 +67,20 @@ function(otsos_print_flags)
             message(STATUS "  стандарт:       ${features_line}")
         endif()
 
+        #* В COMPILE_OPTIONS лежит всё, что повесили на цель: предупреждения
+        #* из Warnings.cmake и флаги покрытия из Coverage.cmake
         get_target_property(options ${target} COMPILE_OPTIONS)
 
         if(options)
             list(JOIN options " " options_line)
-            message(STATUS "  предупреждения: ${options_line}")
+            message(STATUS "  опции:          ${options_line}")
+        endif()
+
+        get_target_property(link_options ${target} LINK_OPTIONS)
+
+        if(link_options)
+            list(JOIN link_options " " link_options_line)
+            message(STATUS "  линковка:       ${link_options_line}")
         endif()
 
         #* Цель, которой опции не вешали напрямую, получает их при линковке:
@@ -82,7 +93,7 @@ function(otsos_print_flags)
             message(STATUS "  линкуется с:    ${links_line}")
 
             if(NOT options)
-                message(STATUS "  предупреждения: наследуются от библиотек выше")
+                message(STATUS "  опции:          наследуются от библиотек выше")
             endif()
         endif()
     endforeach()

@@ -318,13 +318,14 @@ target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 ```
 -- --- Цель otsos_core ---
 --   стандарт:       cxx_std_20
---   предупреждения: -Wall -Wextra ... -Werror
+--   опции:          -Wall -Wextra ... -Werror $<$<CONFIG:Coverage>:--coverage -fprofile-abs-path>
+--   линковка:       $<$<CONFIG:Coverage>:--coverage -fprofile-abs-path>
 -- --- Цель otsos_cli ---
 --   линкуется с:    otsos::core
---   предупреждения: наследуются от библиотек выше
+--   опции:          наследуются от библиотек выше
 ```
 
-У `otsos_cli` собственных флагов нет, но предупреждения на неё действуют — они пришли от `otsos_core` через `PUBLIC`. Убедиться можно в командной строке компилятора (как её посмотреть — [8.8](#88-посмотреть-реальные-команды-компилятора)).
+У `otsos_cli` собственных флагов нет, но предупреждения и флаги покрытия на неё действуют: они пришли от `otsos_core` через `PUBLIC`. Убедиться можно в командной строке компилятора (как её посмотреть, в [8.8](#88-посмотреть-реальные-команды-компилятора)).
 
 ### 2.4 Алиас: `otsos::core`
 
@@ -468,7 +469,7 @@ cmake --preset default --fresh                    # выбросить кэш и
 - **истина**: `ON`, `TRUE`, `YES`, `Y`, `1`, любое ненулевое число, любая непустая строка не из списка ниже;
 - **ложь**: `OFF`, `FALSE`, `NO`, `N`, `0`, пустая строка, `NOTFOUND` и всё, что кончается на `-NOTFOUND`.
 
-Регистр не важен. Поэтому `if(OTSOS_COVERAGE_COMMAND)` читается как «если переменная задана и не пустая».
+Регистр не важен. Поэтому `if(OTSOS_COVERAGE_TEST_ENV)` в `tests/CMakeLists.txt` читается как «если переменная задана и не пустая».
 
 ### 3.6 Список — это строка с `;`
 
@@ -540,9 +541,62 @@ $<$<CXX_COMPILER_ID:GNU>:-Wnoexcept>       # "-Wnoexcept", если компил
 - В `message()` генераторные выражения **не вычисляются**, печатается текст как есть. Поэтому в сводке при настройке виден текст `$<$<CXX_COMPILER_ID:GNU>:-Wnoexcept ...>`, а не сами флаги.
 - `$<TARGET_FILE:...>` даёт путь для **текущей** конфигурации. `cmake --build` без указания конфигурации соберёт Debug — и цель возьмёт Debug-бинарник.
 
-### 3.10 `COMMAND` запускается без шелла
+### 3.10 `COMMAND`, оболочка и `VERBATIM`
 
-`add_custom_target`, `add_custom_command` и `add_test` запускают программу **напрямую**: список аргументов превращается в `argv` программы. Шелла (bash, fish) между ними нет, поэтому не работает ничего, что делает шелл: раскрытие `*`, подстановка `$(...)`, конвейеры `|`, `&&`, запись `VAR=x команда`.
+Команды целей (`add_custom_target`, `add_custom_command`) выполняет система сборки, а ninja и make запускают их через оболочку `/bin/sh`. CMake экранирует аргументы, чтобы программа получила их ровно такими, как они записаны в `COMMAND`, — но полностью только с флагом **`VERBATIM`**. Без него `;`, `*`, `$` и пробелы могут дойти до оболочки как есть.
+
+Проверено на списке из двух файлов:
+
+```cmake
+set(LIST_VAR a.cpp b.cpp)
+add_custom_target(show COMMAND ${CMAKE_COMMAND} "-DX=${LIST_VAR}" -P probe.cmake)
+```
+
+Без `VERBATIM` в сгенерированной команде стоит `cmake -DX=a.cpp;b.cpp -P probe.cmake`. Оболочка видит `;` и делит строку на две команды, вторая из них — `b.cpp -P ...`:
+
+```
+/bin/sh: строка 1: b.cpp: command not found          (код 127)
+```
+
+С `VERBATIM` скрипт получает `X = a.cpp;b.cpp` — два элемента, как и задумано.
+
+Смысла аргументов `VERBATIM` не понимает. Он проверяет каждый символ по своему списку символов, особых для `sh`. Нашёлся хоть один, и аргумент целиком уходит в двойные кавычки, а `$`, `` ` `` и `\` внутри них ещё и экранируются обратной косой. Не нашлось, и аргумент пишется как есть. В той же команде `"-DX=a.cpp;b.cpp"` записан в кавычках, а путь после `-P` без них. Оболочка эти кавычки снимает, программа получает аргумент уже без них.
+
+Что попадает в кавычки, проверено на `echo` с каждым символом:
+
+| Как записан в файле сборки | Символы |
+|---|---|
+| в кавычках | пробел, `;`, `$`, `` ` ``, `\`, `\|`, `&`, `<`, `>`, `(`, `*`, `~`, `#`, `'`, `^` |
+| `\"` без кавычек | `"` |
+| `""` | пустой аргумент, иначе он бы пропал |
+| как есть | `?`, `[`, `{`, `!`, `=`, `:`, `/`, `%`, `@`, `+`, `,` |
+
+Список неполный. `?`, `[` и `{` для оболочки тоже особые, а на Fedora `/bin/sh` это bash. Проверено: `echo "x?y"` с `VERBATIM` напечатал имя файла `xzy` из рабочего каталога, а `echo "a{b,c}"` напечатал `ab ac`. Аргументы с такими символами через `COMMAND` лучше не передавать.
+
+Правило: у каждой `add_custom_target` и `add_custom_command` — `VERBATIM`.
+
+#### Список внутри списка
+
+Вложенных списков в CMake нет, и `VERBATIM` здесь не поможет. Если аргумент со списком сначала положить в переменную-список и только её раскрыть в `COMMAND`, граница пропадёт ещё при настройке:
+
+```cmake
+set(L a.cpp b.cpp)
+set(CMD COMMAND ${CMAKE_COMMAND} "-DX=${L}" -P show.cmake)   # кавычки действуют только внутри этого set()
+add_custom_target(t ${CMD} VERBATIM)
+```
+
+В `CMD` лежит строка `COMMAND;…/cmake;-DX=a.cpp;b.cpp;-P;show.cmake`, и `;` внутри `-DX=…` уже не отличить от остальных. При подстановке режутся все. Проверено: в файле сборки получается `cmake -DX=a.cpp b.cpp -P show.cmake`, скрипт получает `X = a.cpp`, а `b.cpp` уходит в `cmake` отдельным аргументом. Экранированные кавычки `"-DX=\"${L}\""` без `VERBATIM` тоже не спасают: оболочка склеивает обрезки через пробел, и выходит один элемент `a.cpp b.cpp`.
+
+Помогает `$<SEMICOLON>`. Пока CMake режет списки, это просто текст, и резать по нему нечего. В `;` он превращается при генерации, когда аргументы уже разделены, а дальше его защищает `VERBATIM`:
+
+```cmake
+list(JOIN L "$<SEMICOLON>" L_JOINED)
+set(CMD COMMAND ${CMAKE_COMMAND} "-DX=${L_JOINED}" -P show.cmake)   # X = a.cpp;b.cpp
+```
+
+Так `Coverage.cmake` передаёт команду `llvm-cov export` в `RunCmd.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Склеенный список годится только для такого аргумента. Если подставить его как обычные аргументы, программа получит один аргумент `a.cpp;b.cpp` вместо двух.
+
+На возможности оболочки опираться нельзя: с `VERBATIM` её символы экранируются и становятся обычным текстом, а другие системы сборки (например, Visual Studio) запускают команды вообще не через `sh`. Вместо них:
 
 | Нужно | Чем заменить |
 |---|---|
@@ -557,9 +611,80 @@ $<$<CXX_COMPILER_ID:GNU>:-Wnoexcept>       # "-Wnoexcept", если компил
 
 `CMakeLists.txt` выполняется сверху вниз, как скрипт. Поэтому у нас:
 
-- `include(BuildTypes)` стоит **после** `project()`: до `project()` CMake ещё не знает, какой компилятор, и `CMAKE_CXX_COMPILER_ID` пустой.
+- модули из `cmake/` подключаются **после** `project()`: до `project()` CMake ещё не знает, какой компилятор, и `CMAKE_CXX_COMPILER_ID` пустой;
+- `include(Coverage)` стоит **до** `add_subdirectory`: `tests/CMakeLists.txt` читает из него `OTSOS_COVERAGE_SUPPORTED` и команду очистки.
 - цель `coverage-report` объявлена **после** `add_subdirectory(tests)`: она ссылается на `unit_tests`, а та появляется только внутри `tests/`.
 - `otsos_print_flags` вызывается **в самом конце**: она читает свойства целей, и к этому моменту все цели должны существовать.
+
+### 3.12 Файлы и внешние программы: `file()` и `execute_process()`
+
+Обе команды работают и в `CMakeLists.txt`, и в скриптах `cmake -P`. Все примеры ниже проверены через `cmake -P`.
+
+#### `file()` — работа с файлами
+
+Первый аргумент — подкоманда:
+
+```cmake
+file(MAKE_DIRECTORY "${dir}/sub")              # создать каталог, вложенные — сразу
+file(WRITE  "${dir}/a.txt" "первая строка\n")  # создать или перезаписать
+file(APPEND "${dir}/a.txt" "вторая строка\n")  # дописать в конец
+file(READ   "${dir}/a.txt" content)            # весь файл — в переменную
+file(STRINGS "${dir}/a.txt" lines ENCODING UTF-8)   # по строкам, сразу список
+file(REMOVE "${dir}/a.txt")                    # удалить файл
+file(REMOVE_RECURSE "${dir}")                  # удалить каталог со всем содержимым
+file(RELATIVE_PATH rel "${dir}" "${dir}/sub/b.cpp")  # rel = sub/b.cpp
+file(GLOB_RECURSE found RELATIVE "${dir}" "${dir}/*.cpp")   # найти по маске
+```
+
+- `file(READ ...)` берёт файл целиком, вместе с последним `\n`.
+- `file(STRINGS ...)` без `ENCODING UTF-8` портит текст не на латинице: по умолчанию он оставляет только ASCII-символы. Проверено: из трёх строк, две из которых на русском, без `ENCODING` получилось 5 элементов мусора вида ` ;; ;`, с `ENCODING UTF-8` — три правильные строки.
+- Проверка существования — не через `file()`, а через `if(EXISTS путь)` ([3.5](#35-что-считается-истиной-в-if)).
+- `file(GLOB ...)` для списка исходников проекта не подходит ([8.1](#81-добавить-cpp-в-ядро)): он считается один раз при настройке. Для поиска файлов в скрипте или при разовой задаче — нормально.
+
+#### `execute_process()` — запустить программу и забрать результат
+
+```cmake
+execute_process(COMMAND ${CMAKE_COMMAND} -E echo "привет"
+                OUTPUT_VARIABLE out                 # stdout — в переменную
+                ERROR_VARIABLE  err                 # stderr — в переменную
+                RESULT_VARIABLE rc                  # код возврата
+                OUTPUT_STRIP_TRAILING_WHITESPACE)   # убрать \n в конце
+```
+
+| Параметр | Что делает |
+|---|---|
+| `OUTPUT_VARIABLE` / `ERROR_VARIABLE` | stdout / stderr в переменную |
+| `OUTPUT_FILE` | stdout сразу в файл — замена перенаправлению `>` |
+| `RESULT_VARIABLE` | код возврата; `0` — успех |
+| `WORKING_DIRECTORY` | каталог, из которого запускать |
+| `COMMAND_ERROR_IS_FATAL ANY` | ненулевой код — сразу ошибка CMake |
+
+Программа запускается **без оболочки**: `>` и `|` здесь не работают, вместо них `OUTPUT_FILE` и несколько `COMMAND` подряд. По той же причине `COMMAND` - это список, программа и её аргументы по одному. Строку с пробелами `execute_process` считает именем одной программы: `COMMAND "llvm-cov export -summary-only"` падает с `no such file or directory`, потому что программы с таким именем нет. Неудачная команда по умолчанию ошибкой не считается - проверено: `cmake -E false` вернул `rc=1`, и скрипт пошёл дальше. Поэтому код возврата нужно проверять самому или ставить `COMMAND_ERROR_IS_FATAL ANY`.
+
+`execute_process` выполняется **сразу**, в момент чтения строки — при настройке, если она в `CMakeLists.txt`, или при запуске скрипта `cmake -P`. Команды целей (`add_custom_target`) выполняются позже, при сборке. Это та же разница фаз, что в [1.5](#15-три-фазы).
+
+#### `string(JSON)` — разобрать JSON
+
+```cmake
+string(JSON n LENGTH "${json}" files)          # сколько элементов в массиве files
+math(EXPR last "${n} - 1")
+foreach(i RANGE ${last})                       # RANGE включает конец, поэтому n - 1
+    string(JSON name GET "${json}" files ${i} filename)
+    string(JSON pct  GET "${json}" files ${i} line_percent)
+    message("${name} = ${pct}")
+endforeach()
+```
+
+Пустой массив — ловушка: `last` становится `-1`, а `foreach(i RANGE -1)` не ошибка — проверено, он проходит `i=0` и `i=-1`, и падает уже `GET` по несуществующему индексу. Перед циклом нужна проверка `if(n GREATER 0)`.
+
+Путь к значению - ключи и индексы через пробел: `files 0 filename`. Его можно держать в переменной-списке: после `set(files_at data 0 files)` вызов `string(JSON n LENGTH "${json}" ${files_at})` раскроет путь в три аргумента ([3.7](#37-раскрытие-как-список-становится-аргументами)). Так `CoverageCheck.cmake` читает сводки gcovr и llvm-cov одним циклом. Если ключа нет, без `ERROR_VARIABLE` это ошибка CMake, а с ним - значение `...-NOTFOUND` и текст ошибки в переменной:
+
+```cmake
+string(JSON v ERROR_VARIABLE err GET "${json}" files 0 nosuchkey)
+# v = files-0-nosuchkey-NOTFOUND, err = member 'files 0 nosuchkey' not found
+```
+
+Дробные проценты можно сравнивать прямо в `if`: `if(pct LESS 80)` даёт правильный результат для `77.78`, `79.99`, `80.0`.
 
 ---
 
@@ -569,15 +694,20 @@ $<$<CXX_COMPILER_ID:GNU>:-Wnoexcept>       # "-Wnoexcept", если компил
 
 | Файл | Что внутри |
 |---|---|
-| `CMakeLists.txt` | проект, куда класть результаты, порядок подключения, цель отчёта о покрытии |
+| `CMakeLists.txt` | проект, куда класть результаты, подключение модулей, цель отчёта о покрытии |
 | `cmake/Warnings.cmake` | набор предупреждений компилятора, функция `otsos_add_warnings` |
-| `cmake/BuildTypes.cmake` | конфигурации, их флаги, весь механизм покрытия |
+| `cmake/BuildTypes.cmake` | конфигурации и их флаги |
+| `cmake/Coverage.cmake` | покрытие для gcc и clang, порог, исключения, функция `otsos_add_coverage_report` |
+| `cmake/CoverageCheck.cmake` | скрипт: проверка порога покрытия по каждому файлу |
+| `cmake/RunCmd.cmake` | скрипт: запустить команду и записать её stdout в файл |
 | `cmake/PrintFlags.cmake` | сводка сборки при настройке |
 | `src/CMakeLists.txt` | библиотека `otsos_core`, алиас `otsos::core`, программа `otsos_cli` |
 | `tests/CMakeLists.txt` | googletest, `unit_tests`, очистка данных покрытия |
 | `CMakePresets.json` | пресеты настройки, сборки, тестов и workflow |
 
 Правило деления: в `cmake/` живёт многоразовое и не привязанное к месту — функции и переменные. Действия, привязанные к конкретному каталогу (`add_library`, `add_test`), живут в `CMakeLists.txt` этого каталога.
+
+`CoverageCheck.cmake` и `RunCmd.cmake` лежат там же, но это другой род файлов. Их не подключают через `include()`, их запускает цель при сборке командой `cmake -P`, и всё нужное они получают через `-D` ([3.12](#312-файлы-и-внешние-программы-file-и-execute_process)).
 
 ### 4.2 `CMakeLists.txt`
 
@@ -634,12 +764,15 @@ set(OTSOS_CXX_STANDARD "cxx_std_20" CACHE STRING "Стандарт C++")
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
 include(Warnings)
+include(Coverage)
 include(BuildTypes)
 include(PrintFlags)
 include(GNUInstallDirs)
 ```
 
 `CMAKE_MODULE_PATH` — где `include()` ищет модули. Добавляем туда `cmake/`, и `include(Warnings)` находит `cmake/Warnings.cmake`. `include` просто выполняет файл на этом месте, в текущей области видимости — всё, что он объявил, дальше доступно. `GNUInstallDirs` — стандартный модуль CMake со стандартными путями установки, пока не используется.
+
+Каждый наш модуль начинается с `include_guard(GLOBAL)`: повторный `include` того же файла ничего не делает, как `#pragma once` у заголовка. Поэтому `include(BuildTypes)` после `include(Coverage)` безопасен. `Coverage.cmake` сам подключает `BuildTypes` первой строкой, потому что дописывает флаги к конфигурации `Coverage`. Выполнись `BuildTypes` после него, `set()` затёр бы дописанное. Модуль сам тянет то, от чего зависит, и порядок строк здесь роли не играет.
 
 ```cmake
 enable_testing()
@@ -651,20 +784,10 @@ add_subdirectory(tests)
 `enable_testing()` включает поддержку тестов (ctest). Без неё `add_test` ничего не делает. Дальше — выполнить `src/CMakeLists.txt` и `tests/CMakeLists.txt`.
 
 ```cmake
-if(OTSOS_COVERAGE_COMMAND)
-    add_custom_target(coverage-report
-        ${OTSOS_COVERAGE_COMMAND}
-        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-    )
-    add_dependencies(coverage-report unit_tests otsos_cli)
-endif()
+otsos_add_coverage_report(unit_tests otsos_cli)
 ```
 
-Цель построения отчёта о покрытии. Команды берутся из переменной, которую заполнил `BuildTypes.cmake` (там они свои для gcc и clang). `${OTSOS_COVERAGE_COMMAND}` без кавычек — чтобы список развернулся в аргументы ([3.7](#37-раскрытие-как-список-становится-аргументами)).
-
-`WORKING_DIRECTORY` — в какой каталог перейти перед запуском команд цели. По умолчанию команды цели выполняются в каталоге сборки (`build/default`), а нам нужен корень проекта: фильтры gcovr относительные (`-f src/`) и отсчитываются от текущего каталога ([7.4](#74-фильтры-gcovr)).
-
-`add_dependencies` — перед отчётом убедиться, что `unit_tests` и `otsos_cli` собраны. Если компилятор не gcc и не clang, переменная пустая и цели просто нет.
+Цель `coverage-report`: отчёт о покрытии и проверка порога. Функция объявлена в `Coverage.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Аргументы - цели, чьи бинарники нужны отчёту, они собираются раньше него. Опечатка в имени (`otsos_clii`) роняет настройку сразу, а не превращается в пустую зависимость.
 
 ```cmake
 if(OTSOS_PRINT_FLAGS)
@@ -727,52 +850,7 @@ set(CMAKE_CXX_FLAGS_COVERAGE "-O0 -g")
 
 Важно: эти флаги **глобальные** — действуют на всё, что собирается в этой конфигурации, включая googletest. Для `Asan` это ровно то, что нужно: санитайзер должен видеть весь код.
 
-Дальше — покрытие. Оно устроено по-разному у gcc и clang (разные флаги, разные инструменты, разный формат данных), поэтому две независимые ветки `if`. Обе заполняют **одни и те же три переменные**, и остальной проект о различиях не знает:
-
-| Переменная | Что содержит |
-|---|---|
-| `OTSOS_COVERAGE_COMMAND` | команды для цели `coverage-report` |
-| `OTSOS_COVERAGE_CLEAN_COMMAND` | чем удалить данные прошлого прогона |
-| `OTSOS_COVERAGE_TEST_ENV` | переменная окружения для тестов (у gcc пустая) |
-
-Ветка gcc:
-
-```cmake
-if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
-    string(APPEND CMAKE_CXX_FLAGS_COVERAGE " --coverage -fprofile-abs-path")
-    set(OTSOS_GCOVR_ARGS
-        "-f" "src/"
-        "-f" "include/"
-        "--exclude-directories" ".*_deps.*")
-    set(OTSOS_COVERAGE_COMMAND
-        COMMAND gcovr -r ${PROJECT_SOURCE_DIR} ${OTSOS_GCOVR_ARGS})
-    set(OTSOS_COVERAGE_CLEAN_COMMAND find ${PROJECT_BINARY_DIR} -name "*.gcda" -delete)
-```
-
-- `string(APPEND ...)` дописывает к строке. Пробел в начале `" --coverage"` обязателен, иначе получится `-g--coverage`.
-- `-f` — фильтры gcovr: в отчёт только наш код из `src/` и `include/`. Фильтры **относительные** и отсчитываются от текущего каталога, поэтому цель `coverage-report` запускается из корня проекта (`WORKING_DIRECTORY` в [4.2](#42-cmakeliststxt)). Почему не абсолютные — [7.4](#74-фильтры-gcovr).
-- `--exclude-directories` — не заходить в `_deps` вообще (там googletest).
-- Очистка через `find`, потому что `.gcda` разбросаны по каталогам рядом с объектниками, а `COMMAND` маску сам не раскроет ([3.10](#310-command-запускается-без-шелла)).
-
-Ветка clang:
-
-```cmake
-elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
-    string(APPEND CMAKE_CXX_FLAGS_COVERAGE " -fprofile-instr-generate -fcoverage-mapping")
-    set(OTSOS_PROFRAW_DIR   ${PROJECT_BINARY_DIR}/coverage/raw)
-    set(OTSOS_PROFDATA_FILE ${PROJECT_BINARY_DIR}/coverage/report.profdata)
-    set(OTSOS_COVERAGE_COMMAND
-        COMMAND llvm-profdata merge ${OTSOS_PROFRAW_DIR} -o ${OTSOS_PROFDATA_FILE}
-        COMMAND llvm-cov report $<TARGET_FILE:unit_tests>
-                -object $<TARGET_FILE:otsos_cli>
-                -instr-profile=${OTSOS_PROFDATA_FILE}
-                ${PROJECT_SOURCE_DIR}/src)
-    set(OTSOS_COVERAGE_CLEAN_COMMAND ${CMAKE_COMMAND} -E rm -rf ${OTSOS_PROFRAW_DIR})
-    set(OTSOS_COVERAGE_TEST_ENV "LLVM_PROFILE_FILE=${OTSOS_PROFRAW_DIR}/cov-%p.profraw")
-endif()
-```
-
-Два `COMMAND` в одной переменной — две команды подряд. Как это работает, разобрано в [части 7](#часть-7-покрытие).
+Флагов покрытия здесь нет. Их `Coverage.cmake` вешает только на наши цели ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)), в конфигурации `Coverage` googletest получает одни `-O0 -g`.
 
 ```cmake
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
@@ -795,18 +873,20 @@ set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 --   Asan:
 --       -Og -g -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all
 --   Coverage:
---       -O0 -g --coverage -fprofile-abs-path
+--       -O0 -g
 -- --- Опции проекта ---
 --   OTSOS_WARNINGS_AS_ERRORS: ON
 -- --- Покрытие ---
---   отчёт:          COMMAND gcovr -r <проект> -f src/ -f include/ --exclude-directories .*_deps.*
+--   отчёт:          COMMAND /usr/bin/cmake -E make_directory <проект>/build/default/coverage COMMAND gcovr -r <проект> -f src/ ...
 --   очистка:        find <проект>/build/default -name *.gcda -delete
 ```
+
+В блоке «Флаги компиляции» глобальные флаги конфигураций, они действуют и на зависимости. Флагов покрытия там нет, они видны в строках `опции` и `линковка` у `otsos_core`.
 
 Две вещи, на которые стоит посмотреть в коде:
 
 - `foreach(target IN LISTS ARGN)` — перебор всех целей, переданных в функцию ([3.8](#38-функции)).
-- `get_target_property(options ${target} COMPILE_OPTIONS)` — у `otsos_cli` и `unit_tests` собственных опций нет: `PUBLIC`-опции ядра лежат в свойстве `INTERFACE_COMPILE_OPTIONS` библиотеки, а не в свойствах потребителя. Поэтому функция пишет «наследуются от библиотек выше».
+- `get_target_property(options ${target} COMPILE_OPTIONS)` - всё, что повесили на цель: предупреждения и флаги покрытия, поэтому строка подписана просто «опции». Рядом `LINK_OPTIONS`, там флаги покрытия для линковки. У `otsos_cli` и `unit_tests` собственных опций нет: `PUBLIC`-опции ядра лежат в свойстве `INTERFACE_COMPILE_OPTIONS` библиотеки, а не в свойствах потребителя. Поэтому функция пишет «наследуются от библиотек выше».
 
 ### 4.6 `src/CMakeLists.txt`
 
@@ -815,6 +895,7 @@ add_library(otsos_core STATIC version.cpp)
 add_library(otsos::core ALIAS otsos_core)
 
 otsos_add_warnings(otsos_core)
+otsos_enable_coverage(otsos_core)
 
 target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(otsos_core PUBLIC ${OTSOS_CXX_STANDARD})
@@ -825,6 +906,7 @@ target_link_libraries(otsos_cli PRIVATE otsos::core)
 
 - `add_library(... STATIC ...)` — статическая библиотека из перечисленных `.cpp`. Пути относительно текущего каталога, то есть `src/`.
 - Алиас — [2.4](#24-алиас-otsoscore).
+- `otsos_enable_coverage` вешает на ядро флаги покрытия, они действуют только в конфигурации `Coverage`. Видимость `PUBLIC`, поэтому `otsos_cli` и `unit_tests` тоже собираются со счётчиками и линкуются с библиотекой покрытия ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)).
 - `target_compile_features(... cxx_std_20)` — «этой цели нужен C++20». CMake сам подберёт флаг (`-std=c++20`). `PUBLIC` — потребителям тоже.
 - `otsos_cli` — программа, которая линкуется с ядром. `PRIVATE`, потому что никто не линкуется с самой программой.
 
@@ -915,6 +997,112 @@ Workflow — цепочки шагов одной командой:
 - типов шагов всего четыре: `configure`, `build`, `test`, `package`. Произвольную команду вставить нельзя. Поэтому отчёт о покрытии сделан **целью** `coverage-report` и запускается шагом `build`;
 - все шаги должны ссылаться на один и тот же пресет настройки. Иначе CMake не прочитает файл вообще (`Invalid workflow step`).
 
+### 4.9 `cmake/Coverage.cmake` и скрипты покрытия
+
+У gcc и clang разные флаги покрытия, разные инструменты и разный формат данных ([часть 7](#часть-7-покрытие)). Поэтому в модуле две независимые ветки `if`, и обе заполняют один и тот же набор переменных. Остальной проект о различиях не знает.
+
+| Переменная | Что содержит |
+|---|---|
+| `OTSOS_COVERAGE_SUPPORTED` | `FALSE`, если компилятор не gcc и не clang |
+| `OTSOS_COVERAGE_DIR` | `build/default/coverage`: сводка и данные clang |
+| `OTSOS_COVERAGE_JSON` | путь к JSON-сводке по файлам |
+| `OTSOS_COVERAGE_INSTR` | формат сводки, `gcovr` или `llvm` |
+| `OTSOS_COVERAGE_COMMAND` | команды цели `coverage-report` |
+| `OTSOS_COVERAGE_CLEAN_COMMAND` | чем удалить данные прошлого прогона |
+| `OTSOS_COVERAGE_TEST_ENV` | переменная окружения для тестов (у gcc пустая) |
+| `OTSOS_COVERAGE_MIN` | порог, 80% строк в каждом файле |
+| `OTSOS_COVERAGE_EXEMPT` | файлы, которые порог не проверяет, у каждого в комментарии причина |
+
+Флаги покрытия получают только наши цели. googletest собирается без них, иначе под clang в профиль попадает его `main` ([7.3](#73-clang-source-based-coverage)). Каждая ветка кладёт свои флаги в `OTSOS_COVERAGE_FLAGS`, а на цель их вешает функция:
+
+```cmake
+function(otsos_enable_coverage target)
+    target_compile_options(${target} PUBLIC $<$<CONFIG:Coverage>:${OTSOS_COVERAGE_FLAGS}>)
+    target_link_options(${target} PUBLIC $<$<CONFIG:Coverage>:${OTSOS_COVERAGE_FLAGS}>)
+endfunction()
+```
+
+Те же флаги нужны и при компоновке. Без них программа не найдёт библиотеку покрытия (`gcov` у gcc, профильную у clang), и сборка упадёт на неопределённых символах. `PUBLIC` доносит оба набора до всех, кто линкуется с ядром.
+
+Ветка gcc:
+
+```cmake
+set(OTSOS_GCOVR_ARGS
+    "-f" "src/"
+    "-f" "include/"
+    "--exclude-directories" ".*_deps.*"
+    "--json-summary" ${OTSOS_COVERAGE_JSON}
+    "--json-summary-pretty"
+    "--txt")
+set(OTSOS_COVERAGE_COMMAND
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${OTSOS_COVERAGE_DIR}
+    COMMAND gcovr -r ${PROJECT_SOURCE_DIR} ${OTSOS_GCOVR_ARGS})
+set(OTSOS_COVERAGE_CLEAN_COMMAND find ${PROJECT_BINARY_DIR} -name "*.gcda" -delete)
+```
+
+- `-f` - фильтры: в отчёт только наш код из `src/` и `include/`. Они относительные и отсчитываются от текущего каталога, поэтому цель запускается из корня проекта. Почему не абсолютные, разобрано в [7.4](#74-фильтры-gcovr).
+- `--exclude-directories` не пускает gcovr в `_deps`, где лежит googletest.
+- `--json-summary <файл>` пишет сводку для проверки порога. Путь стоит именно после него. `--json-summary-pretty` аргумента не принимает, и путь после него gcovr принял бы за каталог с данными и упал бы с `Unknown directory`.
+- `--txt` указан явно. Как только задан любой другой отчёт, таблица в консоль сама не печатается.
+- Каталог под сводку gcovr не создаёт (`Could not create output file`), отсюда `make_directory`.
+- Очистка через `find`: `.gcda` разбросаны по каталогам рядом с объектниками, а `COMMAND` маску сам не раскроет ([3.10](#310-command-оболочка-и-verbatim)).
+
+Ветка clang:
+
+```cmake
+set(OTSOS_LLVM_ARGS
+    $<TARGET_FILE:unit_tests>
+    -object $<TARGET_FILE:otsos_cli>
+    -instr-profile=${OTSOS_PROFDATA_FILE}
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/include)
+list(JOIN OTSOS_LLVM_ARGS "$<SEMICOLON>" llvm_args)
+set(OTSOS_COVERAGE_COMMAND
+    COMMAND llvm-profdata merge ${OTSOS_PROFRAW_DIR} -o ${OTSOS_PROFDATA_FILE}
+    COMMAND llvm-cov report ${OTSOS_LLVM_ARGS}
+    COMMAND ${CMAKE_COMMAND} -DOUT=${OTSOS_COVERAGE_JSON}
+            "-DCMD=llvm-cov$<SEMICOLON>export$<SEMICOLON>-summary-only$<SEMICOLON>${llvm_args}"
+            -P ${PROJECT_SOURCE_DIR}/cmake/RunCmd.cmake)
+```
+
+Три команды по порядку: `merge` собирает сырые данные в `.profdata`, `report` печатает таблицу, `export` пишет сводку. Что делает каждая, в [7.3](#73-clang-source-based-coverage). У `export` нет опции файла, он пишет только в stdout, а перенаправить вывод в `COMMAND` нельзя. Поэтому его запускает `RunCmd.cmake`: внутри `execute_process(COMMAND ${CMD} OUTPUT_FILE ${OUT} COMMAND_ERROR_IS_FATAL ANY)`.
+
+Команда уходит в скрипт одним аргументом `-DCMD`, элементы разделены `$<SEMICOLON>`. С обычными `;` её разрезало бы ещё при настройке: аргумент лежит внутри списка `OTSOS_COVERAGE_COMMAND` ([3.10](#310-command-оболочка-и-verbatim)). `report` получает исходный список `OTSOS_LLVM_ARGS`, склеенный превратился бы для него в один аргумент.
+
+Функция `otsos_add_coverage_report` дописывает к командам отчёта запуск проверки:
+
+```cmake
+add_custom_target(coverage-report
+    ${OTSOS_COVERAGE_COMMAND}
+    COMMAND ${CMAKE_COMMAND}
+        -DMIN=${OTSOS_COVERAGE_MIN}
+        -DJSON=${OTSOS_COVERAGE_JSON}
+        -DFORMAT=${OTSOS_COVERAGE_INSTR}
+        "-DEXEMPT=${OTSOS_COVERAGE_EXEMPT}"
+        -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+        -P ${PROJECT_SOURCE_DIR}/cmake/CoverageCheck.cmake
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+    VERBATIM)
+add_dependencies(coverage-report ${ARGN})
+```
+
+- `WORKING_DIRECTORY` - каталог, в который цель переходит перед запуском команд. По умолчанию это каталог сборки, а фильтрам gcovr нужен корень проекта.
+- `"-DEXEMPT=…"` в кавычках, иначе список исключений разрезался бы на аргументы ещё при настройке ([3.7](#37-раскрытие-как-список-становится-аргументами)). `VERBATIM` нужен, чтобы `;` из него не дошла до оболочки ([3.10](#310-command-оболочка-и-verbatim)).
+- Каждый аргумент функции проверяется через `if(TARGET …)`, опечатка в имени цели роняет настройку.
+- Если покрытие для компилятора не поддержано, функция всё равно создаёт `coverage-report`. Эта цель печатает причину и падает. Без неё пресет `coverage-report` падал бы на непонятном `unknown target`.
+
+`CoverageCheck.cmake` - скрипт для `cmake -P`, проекта и кэша в нём нет, всё приходит через `-D` ([3.12](#312-файлы-и-внешние-программы-file-и-execute_process)). Он читает сводку, по `FORMAT` выбирает путь к данным внутри JSON и приводит имена файлов к виду `src/…`, как в `EXEMPT`. Дальше сравнивает процент каждого файла с `MIN`. Как выглядит результат, показано в [7.5](#75-порог-покрытия).
+
+Приведение путей сделано в две команды:
+
+```cmake
+cmake_path(ABSOLUTE_PATH file_name BASE_DIRECTORY ${SOURCE_DIR} NORMALIZE OUTPUT_VARIABLE file_name)
+file(RELATIVE_PATH file_name ${SOURCE_DIR} ${file_name})
+```
+
+gcovr пишет пути от корня проекта, llvm-cov пишет абсолютные. `ABSOLUTE_PATH` достраивает только относительный путь, абсолютный оставляет как есть, и это чистая работа со строкой, файлы на диске он не трогает. `BASE_DIRECTORY` обязателен. Без него база - каталог, из которого запущен `cmake`, и при запуске из `build/` получилось бы `build/src/version.cpp`. Исключение с таким путём не совпадёт.
+
+
 ---
 
 ## Часть 5. Конфигурации: Debug, Release, Asan, Coverage
@@ -985,11 +1173,13 @@ cmake --build --preset asan && ctest --preset asan
 
 ### 5.5 Coverage
 
-`-O0 -g` плюс флаги покрытия компилятора. Только для замера покрытия тестами. Подробно — [часть 7](#часть-7-покрытие).
+`-O0 -g` для всего проекта плюс флаги покрытия на наших целях. Только для замера покрытия тестами, подробно в [части 7](#часть-7-покрытие).
 
 ### 5.6 Почему флаги на конфигурации, а не на цели
 
 Можно было бы вешать санитайзеры на каждую цель отдельно. Но тогда googletest и любая будущая зависимость собирались бы без санитайзера. ASan лучше работает, когда инструментирован весь код: если часть кода с проверками, а часть без, бывают ложные срабатывания на контейнерах STL. Поэтому флаги конфигураций глобальные, а предупреждения и стандарт — на наших целях.
+
+Исключение одно, флаги покрытия. Их получают только наши цели через `otsos_enable_coverage`. Чужой код в отчёте не нужен, а под clang `main` из googletest портит профиль ([7.3](#73-clang-source-based-coverage)).
 
 ---
 
@@ -1061,7 +1251,7 @@ grep -n 'ctest_tests_file' /usr/share/cmake/Modules/GoogleTest.cmake
 Данные покрытия копятся между прогонами ([7.2](#72-gcc-gcno-и-gcda)). Значит, перед тестами их надо удалять. Это сделано **фикстурой** ctest:
 
 ```cmake
-if(OTSOS_COVERAGE_CLEAN_COMMAND)
+if(OTSOS_COVERAGE_SUPPORTED)
     add_test(NAME coverage-clean COMMAND ${OTSOS_COVERAGE_CLEAN_COMMAND})
     set_tests_properties(coverage-clean PROPERTIES FIXTURES_SETUP coverage-data)
 
@@ -1084,7 +1274,7 @@ ctest гарантирует: тест, готовящий метку, выпо�
 2/2 Test #1: Version.IsNotEmpty ...............   Passed
 ```
 
-Под clang в свойства тестов ещё добавляется переменная окружения `LLVM_PROFILE_FILE` — куда писать данные покрытия ([7.3](#73-clang-source-based-coverage)). Задана здесь, а не в пресете, чтобы путь жил в одном месте — в `BuildTypes.cmake`.
+Под clang в свойства тестов ещё добавляется переменная окружения `LLVM_PROFILE_FILE` - куда писать данные покрытия ([7.3](#73-clang-source-based-coverage)). Задана здесь, а не в пресете, чтобы путь жил в одном месте - в `Coverage.cmake`.
 
 ---
 
@@ -1102,12 +1292,14 @@ cmake --workflow --preset coverage        # собрать, прогнать т�
 
 ```
 File                                       Lines     Exec  Cover   Missing
-src/cli/main.cpp                               7        0     0%   6,8-12,14
+src/cli/main.cpp                               8        0     0%   6,8,10-14,16
 src/version.cpp                                2        2   100%
-TOTAL                                          9        2    22%
+TOTAL                                         10        2    20%
+-- Покрытие: src/cli/main.cpp (0.0%) исключён из проверки
+-- Покрытие: все проверенные файлы не ниже 80% по строкам
 ```
 
-`Missing` — номера строк, которые ни разу не выполнились. `main.cpp` 0%: тесты не запускают программу командной строки.
+`Missing` - номера строк, которые ни разу не выполнились. `main.cpp` 0%: тесты не запускают программу командной строки. Пока это заглушка, и она в списке исключений. Две строки внизу печатает проверка порога ([7.5](#75-порог-покрытия)).
 
 У gcc и clang две разные, несовместимые модели покрытия. В проекте обе.
 
@@ -1150,10 +1342,11 @@ find build/default -path '*Coverage*' \( -name '*.gcno' -o -name '*.gcda' \)
 
 - при запуске программа пишет сырой файл `.profraw` туда, куда указывает переменная окружения `LLVM_PROFILE_FILE`.
 
-Дальше два шага — это и есть два `COMMAND` в `OTSOS_COVERAGE_COMMAND`:
+Дальше три шага, это три `COMMAND` в `OTSOS_COVERAGE_COMMAND`:
 
 1. `llvm-profdata merge` переводит сырые `.profraw` в индексированный `.profdata`. Сырые `llvm-cov` не читает вообще (`invalid instrumentation profile data (bad magic)`).
 2. `llvm-cov report` соединяет `.profdata` с картой из бинарника и печатает таблицу.
+3. `llvm-cov export -summary-only` пишет те же цифры в JSON для проверки порога ([7.5](#75-порог-покрытия)).
 
 ```bash
 llvm-cov report ./unit_tests -instr-profile=report.profdata                # таблица
@@ -1166,7 +1359,7 @@ llvm-cov export ./unit_tests -instr-profile=report.profdata -format=lcov   # д�
 - В `LLVM_PROFILE_FILE` нужен шаблон: `%p` подставит номер процесса. Каждый тест — отдельный процесс ([6.3](#63-как-тесты-попадают-в-ctest)), и без шаблона следующий перезаписал бы файл предыдущего. Каталоги программа создаёт сама.
 - `llvm-profdata merge` принимает каталог и обходит его сам — маска не нужна, а она и не работала бы без шелла.
 - В отчёт попадает только код, слинкованный в переданный бинарник. Код `otsos_cli` добавлен через `-object`.
-- **Два `main` в одном отчёте.** Счётчики в профиле хранятся по имени функции и хешу её устройства. `main` есть и в `unit_tests` (из gtest_main), и в `otsos_cli`. Если программу `otsos_cli` ни один тест не запускал, в профиле есть только `main` из `unit_tests`. У нашего `main` хеш другой, llvm-cov выбрасывает функцию из отчёта и пишет одну строчку `warning: 1 functions have mismatched data`. Файл `cli/main.cpp` при этом не показывается как 0%, а **пропадает** — или в нём остаются только другие функции. gcc на том же коде честно показывает все строки `main.cpp` непокрытыми. Как только тест запускает программу ([7.6](#76-как-тестировать-cli)), в профиле появляется вторая запись `main` с правильным хешем, и отчёт clang становится верным. Обратный случай — если оба `main` устроены одинаково, хеши совпадут, и счётчики одного могут приписаться другому. Довод держать `main` в три строки, а логику — в `otsos_core`.
+- **Чужой код в профиле.** Все `.profraw` сливаются в один `.profdata`, и функции в нём различаются по имени и хешу устройства. Пока googletest собирался с флагами покрытия, в профиль попадал `main` из `gtest_main`. У `main` из `otsos_cli` то же имя и другой хеш. llvm-cov выбрасывал его со строчкой `warning: 1 functions have mismatched data`, и файл `cli/main.cpp` пропадал из отчёта, хотя должен был показываться как 0%. Поэтому флаги покрытия получают только наши цели. Код gtest в профиль больше не попадает, и clang показывает `cli/main.cpp` с 0%, как gcc. У gcc такой беды не было и раньше: `.gcda` пишется отдельно для каждого объектного файла, и `main` из разных программ не встречаются.
 - `gcovr` умеет читать и данные LLVM, но через `llvm-cov export` и жёстко проверяет версию его формата. На свежем LLVM это даёт `Wrong major version, got 3.1.0`. Поэтому под clang проект зовёт утилиты LLVM напрямую.
 
 ### 7.4 Фильтры gcovr
@@ -1218,17 +1411,73 @@ gcovr -r . -f src/ -f include/ --exclude-directories '.*_deps.*' build/default
 
 ### 7.5 Порог покрытия
 
-Правило команды: новый или изменённый модуль — не ниже 80% строк по каждому файлу, ориентир 90% и выше. Исключать можно только отдельные строки с причиной (`// GCOVR_EXCL_LINE: почему`). Полностью — в [дорожной карте](../roadmap.md#покрытие-тестами).
+Правило команды: новый или изменённый модуль - не ниже 80% строк по каждому файлу, ориентир 90% и выше. Исключать можно отдельные строки с причиной (`// GCOVR_EXCL_LINE: почему`) и, временно, файлы из списка исключений ниже. Полностью - в [дорожной карте](../roadmap.md#покрытие-тестами).
 
-Проверить себя перед PR:
+Порог проверяет сама цель `coverage-report`, отдельная команда не нужна:
 
 ```bash
-cmake --workflow --preset coverage            # таблица по файлам, колонка Cover
-gcovr -r . -f src/ -f include/ --exclude-directories '.*_deps.*' \
-      --fail-under-line 80 build/default   # код 2, если общее покрытие ниже 80%
+cmake --workflow --preset coverage
 ```
 
-`--fail-under-line` смотрит только на **общий** процент. Порог по каждому файлу проверяется глазами по таблице.
+После таблицы цель запускает `cmake/CoverageCheck.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Скрипт читает JSON-сводку и сравнивает процент строк каждого файла с `OTSOS_COVERAGE_MIN`. Если хоть один файл ниже, сборка падает, и в ошибке перечислены все такие файлы:
+
+```
+CMake Error at …/cmake/CoverageCheck.cmake:… (message):
+  Покрытие строк ниже 80%:
+
+      <процент>%  <файл>
+```
+
+Свою проверку пришлось писать, потому что готовой нет. `--fail-under-line` у gcovr смотрит только на **общий** процент, а у `llvm-cov report` порога нет вовсе.
+
+**Исключения.** Файл, который пока не может пройти порог, записывается в `OTSOS_COVERAGE_EXEMPT` в `cmake/Coverage.cmake`, причина пишется комментарием рядом. Сейчас там одна заглушка `src/cli/main.cpp`. Исключённые файлы печатаются в каждом отчёте, чтобы о них не забыли:
+
+```
+-- Покрытие: src/cli/main.cpp (0.0%) исключён из проверки
+```
+
+Список временный. Заглушка уйдёт из него вместе с первыми тестами CLI ([7.6](#76-как-тестировать-cli)).
+
+#### JSON-сводка: что в ней искать
+
+Проверка порога построена на сводке, которую оба инструмента умеют выдавать в JSON ([3.12](#312-файлы-и-внешние-программы-file-и-execute_process)). Цель пишет её в `build/default/coverage/coverage_summary.json`.
+
+**gcovr** пишет сводку в файл сам: `--json-summary <файл>`, вместе с обычной таблицей в консоль.
+
+```text
+{
+  "line_percent": 20.0,              ← общий процент
+  "files": [
+    { "filename": "src/cli/main.cpp",            ← путь относительно -r
+      "line_total": 8, "line_covered": 0, "line_percent": 0.0 },
+    { "filename": "src/version.cpp",
+      "line_total": 2, "line_covered": 2, "line_percent": 100.0 }
+  ]
+}
+```
+
+Нужны `files[i].filename` и `files[i].line_percent`.
+
+**llvm-cov** выдаёт сводку командой `llvm-cov export -summary-only` с теми же аргументами, что у `llvm-cov report`. Опции записи в файл у `export` нет, только stdout, поэтому цель запускает его через `RunCmd.cmake` с `execute_process(... OUTPUT_FILE ...)`.
+
+```text
+{
+  "data": [ {
+    "files": [
+      { "filename": "/полный/путь/src/version.cpp",   ← абсолютный путь
+        "summary": { "lines": { "count": 3, "covered": 3, "percent": 100 } } }
+    ]
+  } ]
+}
+```
+
+Нужны `data 0 files <i> filename` и `data 0 files <i> summary lines percent`. Чужих файлов в сводке нет: llvm-cov отбрасывает всё вне каталогов `src` и `include`, которые ему передаются. Путь абсолютный, у gcovr он от корня проекта. Скрипт приводит оба к виду `src/…` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)).
+
+Посмотреть сводку своими глазами после `cmake --workflow --preset coverage`:
+
+```bash
+cat build/default/coverage/coverage_summary.json
+```
 
 ### 7.6 Как тестировать CLI
 
@@ -1330,13 +1579,14 @@ ctest --preset debug -R 'Version.IsNotEmpty' --output-on-failure
 add_library(otsos_walk STATIC walk/walk.cpp)
 add_library(otsos::walk ALIAS otsos_walk)
 otsos_add_warnings(otsos_walk)
+otsos_enable_coverage(otsos_walk)
 target_include_directories(otsos_walk PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(otsos_walk PUBLIC ${OTSOS_CXX_STANDARD})
 
 target_link_libraries(otsos_core PUBLIC otsos::walk)     # если ядру она нужна
 ```
 
-Обязательны алиас, предупреждения и префикс `otsos_` в имени ([3.4](#34-кэш-сильнее-кода)). Новую цель стоит добавить в вызов `otsos_print_flags` в корневом `CMakeLists.txt`, чтобы видеть её в сводке.
+Обязательны алиас, предупреждения, покрытие и префикс `otsos_` в имени ([3.4](#34-кэш-сильнее-кода)). Новую цель стоит добавить в вызов `otsos_print_flags` в корневом `CMakeLists.txt`, чтобы видеть её в сводке.
 
 ### 8.5 Добавить зависимость
 
@@ -1458,12 +1708,17 @@ CompileFlags:
 | опечатка в имени цели всплыла только у линковщика: `cannot find -lotsos_...` | линковка по имени без `::` | линковаться через алиас `otsos::...` ([2.4](#24-алиас-otsoscore)) |
 | переменная в подкаталоге пустая | задана после `add_subdirectory` или в другой области | [3.3](#33-области-видимости) |
 | аргументы команды склеились в один, в `-v` видно `\ ` | список передан в кавычках | [3.7](#37-раскрытие-как-список-становится-аргументами) |
-| в `COMMAND` не работают `*`, `\|`, `&&` | у `COMMAND` нет шелла | [3.10](#310-command-запускается-без-шелла) |
+| команда цели падает с `command not found`, список через `-D` развалился, `*` или `;` ведут себя странно | у цели нет `VERBATIM`, и символы дошли до оболочки как есть | добавить `VERBATIM`, не опираться на возможности оболочки ([3.10](#310-command-оболочка-и-verbatim)) |
 | в сводке видно `$<...>` вместо флагов | `message()` не вычисляет генераторные выражения | это нормально; реальные флаги — [8.8](#88-посмотреть-реальные-команды-компилятора) |
 | `Invalid workflow step` / `Invalid preset` | шаги workflow ссылаются на разные пресеты настройки, или неизвестный тип шага | [4.8](#48-cmakepresetsjson) |
 | отчёт о покрытии пустой (`TOTAL 0`) | gcovr запущен руками не из корня проекта — относительный фильтр `src/` отсчитался от чужого каталога; или кто-то вернул абсолютные фильтры | запускать из корня или через `coverage-report` ([7.4](#74-фильтры-gcovr)) |
 | покрытие подозрительно высокое | не почищены данные прошлых прогонов | запускать тесты через `ctest --preset coverage` — фикстура почистит |
 | `version mismatch` у gcov | данные и инструмент от разных компиляторов | пересобрать Coverage тем же компилятором |
+| после таблицы покрытия `Покрытие строк ниже 80%` и список файлов | эти файлы не проходят порог | дописать тесты; если файл пока покрыть нельзя, внести в `OTSOS_COVERAGE_EXEMPT` с причиной ([7.5](#75-порог-покрытия)) |
+| под clang `warning: 1 functions have mismatched data`, `cli/main.cpp` пропал из отчёта | googletest собран с флагами покрытия, и в профиле два `main` | флаги покрытия только на наших целях ([7.3](#73-clang-source-based-coverage)) |
+| gcovr: `Unknown directory '…/coverage_summary.json'` | путь к сводке стоит после `--json-summary-pretty`, у которого аргумента нет | путь только после `--json-summary` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)) |
+| скрипт `cmake -P` получил из списка в `-D` только первый элемент | аргумент со списком сначала положен в переменную-список, и границы пропали при подстановке | склеить через `$<SEMICOLON>` ([3.10](#310-command-оболочка-и-verbatim)) |
+| `execute_process`: `no such file or directory`, хотя программа есть | команда передана одной строкой с пробелами, а не списком | программа и аргументы отдельными элементами ([3.12](#312-файлы-и-внешние-программы-file-и-execute_process)) |
 | `Wrong major version` у gcovr под clang | gcovr не понимает новый формат `llvm-cov export` | под clang используется `llvm-cov` напрямую, gcovr не нужен |
 | сборка оборвалась с `SIGPIPE` | вывод сборки отдан в `grep -m1` или `head` | сначала в файл ([8.8](#88-посмотреть-реальные-команды-компилятора)) |
 | сборка clang'ом падает с кодом 127, в команде `clang-scan-deps` | нет утилиты поиска модулей C++20 (Ubuntu без `clang-tools`) | поставить `clang-tools` или `-DCMAKE_CXX_SCAN_FOR_MODULES=OFF` ([0](#что-поставить)) |

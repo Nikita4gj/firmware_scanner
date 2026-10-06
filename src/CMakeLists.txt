@@ -2,6 +2,7 @@ add_library(otsos_core STATIC version.cpp)
 add_library(otsos::core ALIAS otsos_core)
 
 otsos_add_warnings(otsos_core)
+otsos_enable_coverage(otsos_core)
 
 target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 

@@ -1,3 +1,5 @@
+include_guard(GLOBAL)
+
 #* Предупреждения по умолчанию считаются ошибками
 option(OTSOS_WARNINGS_AS_ERRORS "Предупреждения как ошибки" ON)
 

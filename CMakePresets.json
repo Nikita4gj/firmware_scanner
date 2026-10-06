@@ -48,12 +48,18 @@
             "name": "base",
             "hidden": true,
             "configurePreset": "default",
-            "output": { "outputOnFailure": true }
+            "output": { "outputOnFailure": true },
+            "execution": { "jobs": 8 }
         },
         {
             "name": "debug",
             "inherits": "base",
             "configuration": "Debug"
+        },
+        {
+            "name": "release",
+            "inherits": "base",
+            "configuration": "Release"
         },
         {
             "name": "asan",
@@ -72,6 +78,24 @@
     ],
 
     "workflowPresets": [
+        {
+            "name": "debug",
+            "displayName": "Отладочная информация",
+            "steps": [
+                { "type": "configure", "name": "default"         },
+                { "type": "build",     "name": "debug"           },
+                { "type": "test",      "name": "debug"           }
+            ]
+        }, 
+        {
+            "name": "release",
+            "displayName": "Оптимизированная сборка",
+            "steps": [
+                { "type": "configure", "name": "default"         },
+                { "type": "build",     "name": "release"         },
+                { "type": "test",      "name": "release"         }
+            ]
+        },
         {
             "name": "asan",
             "displayName": "Санитайзеры и тесты",

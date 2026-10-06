@@ -23,6 +23,7 @@ set(OTSOS_CXX_STANDARD "cxx_std_20" CACHE STRING "Стандарт C++")
 list(APPEND CMAKE_MODULE_PATH "${PROJECT_SOURCE_DIR}/cmake")
 
 include(Warnings)
+include(Coverage)
 include(BuildTypes)
 include(PrintFlags)
 include(GNUInstallDirs)
@@ -33,14 +34,7 @@ add_subdirectory(src)
 add_subdirectory(tests)
 
 #* Цель объявлена после add_subdirectory(tests), потому что зависит от целей оттуда
-if(OTSOS_COVERAGE_COMMAND)
-    add_custom_target(coverage-report
-        ${OTSOS_COVERAGE_COMMAND}
-        WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
-    )
-
-    add_dependencies(coverage-report unit_tests otsos_cli)
-endif()
+otsos_add_coverage_report(unit_tests otsos_cli)
 
 #* В самом конце функция читает свойства целей
 if(OTSOS_PRINT_FLAGS)
