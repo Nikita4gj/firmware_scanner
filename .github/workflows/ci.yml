@@ -1,56 +1,68 @@
-name: CI
+name: linux-ci
 
 on:
   push:
     branches: [ main ]
+    paths-ignore: [ 'docs/**', '**.md' ]
   pull_request:
     branches: [ main ]
+    paths-ignore: [ 'docs/**', '**.md' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   linux:
-    name: Linux / ${{ matrix.config }}
+    name: Linux / ${{ matrix.config }} / ${{ matrix.compiler }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        config: [ debug, asan, coverage ]
+        config: [ debug, release, asan, coverage ]
+        compiler: [ g++ ]
+        c_compiler: [ gcc ]
+        include:
+          - config: asan
+            compiler: clang++
+            c_compiler: clang
+            extra_packages: clang-tools
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Install dependencies
+        if: ${{ matrix.extra_packages != '' || matrix.config == 'coverage' }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ninja-build gcc g++ clang cmake lcov
+          sudo apt-get update -y
+          sudo apt-get install -y ${{ matrix.extra_packages }} ${{ matrix.config == 'coverage' && 'gcovr' || '' }}
 
-      - name: Configure
-        run: cmake --preset default
+      - name: Run workflows
+        env:
+          CC: ${{ matrix.c_compiler }}
+          CXX: ${{ matrix.compiler }}
+        run: cmake --workflow --preset ${{ matrix.config }}
+      
+      - name: Upload CTest logs
+        if: failure() && steps.run.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-log-${{ matrix.config }}-${{ matrix.compiler }}
+          path: build/**/Testing/Temporary/LastTest.log 
+          if-no-files-found: ignore
 
-      - name: Build
-        run: cmake --build --preset ${{ matrix.config }}
-
-      - name: Test
-        run: ctest --preset ${{ matrix.config }}
-
-      - name: Coverage report
-        if: matrix.config == 'coverage'
-        run: cmake --build --preset coverage-report
-
-  macos:
-    name: macOS / debug
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install dependencies
-        run: brew install ninja cmake
-
-      - name: Configure
-        run: cmake --preset default
-
-      - name: Build
-        run: cmake --build --preset debug
-
-      - name: Test
-        run: ctest --preset debug
+      - name: Upload coverage-summary
+        if:  matrix.config == 'coverage' && !cancelled()
+        uses: actions/upload-artifact@v4
+        with: 
+          name: coverage_summary
+          path: build/**/coverage/coverage_summary.json
+          if-no-files-found: error
