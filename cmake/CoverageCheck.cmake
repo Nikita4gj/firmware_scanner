@@ -8,6 +8,7 @@
 #*   SOURCE_DIR - корень проекта, от него считаются пути
 #*   MIN        - порог в процентах строк
 #*   EXEMPT     - список файлов от корня, которые не проверяются
+cmake_minimum_required(VERSION 3.25...3.31)
 
 if(NOT EXISTS ${JSON})
     message(FATAL_ERROR "Нет JSON-сводки покрытия: ${JSON}\n"

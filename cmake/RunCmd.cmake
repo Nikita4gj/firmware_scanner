@@ -5,6 +5,8 @@
 #* Вход (-D до -P):
 #*   CMD - команда списком, сначала программа, затем аргументы по одному
 #*   OUT - файл для stdout
+cmake_minimum_required(VERSION 3.25...3.31)
+
 execute_process(COMMAND ${CMD}
     OUTPUT_FILE ${OUT}
     COMMAND_ERROR_IS_FATAL ANY)
