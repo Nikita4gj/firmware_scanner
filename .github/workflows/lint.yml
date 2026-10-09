@@ -1,0 +1,27 @@
+name: lint
+
+on:
+  pull_request:
+    paths: [ '.github/workflows/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actionlint:
+    name: actionlint
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download actionlint script
+        id: get_actionlint
+        run: curl -sSfL -o act.bash https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash
+      - name: Download actionlint 
+        run: bash act.bash 1.7.12
+      - name: Actionlint
+        run: ./actionlint -color
