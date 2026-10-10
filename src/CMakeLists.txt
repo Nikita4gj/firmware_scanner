@@ -1,4 +1,7 @@
-add_library(otsos_core STATIC version.cpp)
+add_library(otsos_core STATIC 
+    version.cpp
+    walk/list_files.cpp
+    )
 add_library(otsos::core ALIAS otsos_core)
 
 otsos_add_warnings(otsos_core)
