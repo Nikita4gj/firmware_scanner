@@ -7,7 +7,10 @@ FetchContent_Declare(googletest
     SYSTEM)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(unit_tests version_test.cpp)
+add_executable(unit_tests 
+    version_test.cpp
+    walk_tests/list_files_tests.cpp
+    )
 
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main otsos::core)
 
@@ -34,5 +37,6 @@ include(GoogleTest)
 
 #* PRE_TEST: список тестов строится перед запуском ctest, а не после сборки.
 gtest_discover_tests(unit_tests DISCOVERY_MODE PRE_TEST
+    NO_PRETTY_VALUES
     ${OTSOS_TEST_PROPERTIES}
 )
