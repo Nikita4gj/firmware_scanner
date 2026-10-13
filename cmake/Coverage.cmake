@@ -54,7 +54,10 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         #* Каталог под --json-summary gcovr сам не создаёт:
         #* «Could not create output file».
         COMMAND ${CMAKE_COMMAND} -E make_directory ${OTSOS_COVERAGE_DIR}
-        COMMAND gcovr -r ${PROJECT_SOURCE_DIR} ${OTSOS_GCOVR_ARGS}
+        #* Путь поиска - своя сборка: без него gcovr обходит всё дерево от
+        #* WORKING_DIRECTORY и подхватывает .gcno/.gcda чужих сборок.
+        #* Стоит до OTSOS_GCOVR_ARGS: после --txt его приняли бы за файл отчёта.
+        COMMAND gcovr -r ${PROJECT_SOURCE_DIR} ${PROJECT_BINARY_DIR} ${OTSOS_GCOVR_ARGS}
     )
 
     #* .gcda лежат рядом с объектниками, одной директории для них нет:
