@@ -11,9 +11,12 @@ add_executable(unit_tests
     version_test.cpp
     walk_tests/list_files_tests.cpp
     utility_tests/Fd_tests.cpp
+    helpers/test_dir.cpp
     )
 
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main otsos::core)
+
+target_include_directories(unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 
 #* Данные покрытия накапливаются между прогонами: .gcda складывают счётчики,
 #* а .profraw просто остаются от прошлых pid. Поэтому перед тестами их надо

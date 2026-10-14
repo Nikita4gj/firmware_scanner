@@ -1,0 +1,144 @@
+#include <helpers/test_dir.hpp>
+
+#include <gtest/gtest.h>
+
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#include <system_error>
+#include <string_view>
+#include <filesystem>
+#include <fstream>
+#include <cstdlib>
+#include <format>
+#include <cerrno>
+#include <string>
+#include <ios>
+
+namespace {
+    namespace fs = std::filesystem;
+
+    //* Каталог для временных файлов (TMPDIR или /tmp). При ошибке ADD_FAILURE и пустой путь
+    fs::path temp_root()
+    {
+        std::error_code ec;
+        fs::path root = fs::temp_directory_path(ec);
+
+        if(ec) [[unlikely]]
+        {
+            ADD_FAILURE() << "Не найден каталог для временных файлов (TMPDIR или /tmp): " << ec.message();
+            return {};
+        }
+
+        return root;
+    }
+
+    //* Уникальный каталог <temp_root>/otsos_<tag>-XXXXXX. При ошибке ADD_FAILURE и пустой путь
+    fs::path create_temp_dir(std::string_view tag)
+    {
+        const fs::path root = temp_root();
+
+        if(root.empty())
+            return {};
+
+        //* Шаблон для mkdtemp: "otsos_<tag>-XXXXXX". Хвост из 6 X обязателен,
+        //* поэтому его добавляет функция, а не вызывающий код.
+        //* tag берётся через std::string, так как string_view не обязан заканчиваться нулём
+        std::string buffer = (root / ("otsos_" + std::string(tag) + "-XXXXXX")).string();
+
+        if(::mkdtemp(buffer.data()) == nullptr)
+        {
+            const int err = errno;
+            ADD_FAILURE() << "Не удалось создать временную директорию: "
+                          << std::error_code(err, std::generic_category()).message();
+            return {};
+        }
+
+        return fs::path(buffer);
+    }
+}
+
+namespace otsos::test {
+    bool check_pref(const fs::path& path, const fs::path& pref)
+    {
+        const auto norm_path = fs::weakly_canonical(path);
+        const auto norm_pref = fs::weakly_canonical(pref);
+
+        const auto rel = norm_path.lexically_relative(norm_pref);
+
+        return !rel.empty() && *rel.begin() != ".." && *rel.begin() != ".";
+    }
+
+    TempDir::TempDir(std::string_view tag) : path_{create_temp_dir(tag)} {}
+
+    TempDir::~TempDir()
+    {
+        if(path_.empty())
+            return;
+
+        std::error_code ec;
+        fs::remove_all(path_, ec);
+
+        if(ec)
+        {
+            ADD_FAILURE() << std::format("Временная директория {0} не удалена: {1}\n"
+                                         "Удалить вручную: chmod -R u+rwx {0} && rm -r {0}",
+                                         path_.string(), ec.message());
+        }
+    }
+
+    const fs::path& TempDir::path() const noexcept
+    {
+        return path_;
+    }
+
+    void create_dir(const fs::path& path_to_dir)
+    {
+        if(fs::exists(path_to_dir)) return;
+
+        fs::create_directories(path_to_dir);
+        ASSERT_TRUE(fs::exists(path_to_dir));
+    }
+
+    void create_fifo(const fs::path& path_to_fifo)
+    {
+        const mode_t fifo_mode = 0600;
+
+        const int res = ::mkfifo(path_to_fifo.c_str(), fifo_mode);
+        const int err = errno;
+
+        ASSERT_EQ(res, 0) << "Ошибка при создании FIFO " << path_to_fifo << ": "
+                          << std::error_code(err, std::generic_category()).message();
+    }
+
+    //* mknod с S_IFSOCK создаёт только запись в каталоге, без сокета за ней:
+    //* то же, что остаётся после bind и close. Прав root не нужно (man 2 mknod)
+    void create_socket_file(const fs::path& path_to_socket)
+    {
+        const mode_t socket_mode = 0600;
+
+        const int res = ::mknod(path_to_socket.c_str(), S_IFSOCK | socket_mode, 0);
+        const int err = errno;
+
+        ASSERT_EQ(res, 0) << "Ошибка при создании файла сокета " << path_to_socket << ": "
+                          << std::error_code(err, std::generic_category()).message();
+    }
+
+    void create_file(const fs::path& path_to_file, std::span<const std::byte> content)
+    {
+        ASSERT_NO_FATAL_FAILURE(create_dir(path_to_file.parent_path()));
+
+        std::ofstream file(path_to_file, std::ios::binary | std::ios::trunc);
+        ASSERT_TRUE(file.is_open());
+
+        if(!content.empty())
+        {
+            file.write(reinterpret_cast<const char*>(content.data()),
+                       static_cast<std::streamsize>(content.size()));
+        }
+
+        //* До close данные могут лежать в буфере потока: ошибка записи видна только после сброса
+        file.close();
+        ASSERT_TRUE(file.good());
+    }
+}

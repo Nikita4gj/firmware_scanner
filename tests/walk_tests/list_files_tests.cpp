@@ -1,11 +1,9 @@
 #include <otsos/walk/list_files.hpp>
+#include <helpers/test_dir.hpp>
 #include <otsos/walk/Walk.hpp>
 
 #include <gtest/gtest.h>
 
-#include <sys/socket.h>
-#include <sys/stat.h>
-#include <sys/un.h>
 #include <unistd.h>
 
 #include <system_error>
@@ -13,67 +11,18 @@
 #include <filesystem>
 #include <functional>
 #include <algorithm>
-#include <cstring>
-#include <cstddef>
-#include <fstream>
 #include <ostream>
-#include <format>
-#include <cerrno>
 #include <string>
 #include <vector>
 
 namespace {
     namespace fs = std::filesystem;
+
+    using namespace otsos::test;
+
     using enum std::errc;
 
-    bool check_pref(const fs::path& path, const fs::path& pref)
-    {
-        const auto norm_path = fs::weakly_canonical(path);
-        const auto norm_pref = fs::weakly_canonical(pref);
-
-        const auto rel = norm_path.lexically_relative(norm_pref);
-
-        return !rel.empty() && *rel.begin() != ".." && *rel.begin() != ".";
-    }
-
-    auto create_dir = [](const fs::path& path_to_dir)
-    {
-        if(fs::exists(path_to_dir)) return;
-
-        fs::create_directories(path_to_dir);
-        ASSERT_TRUE(fs::exists(path_to_dir));
-    };
-
-    auto create_file = [](const fs::path& path_to_file)
-    {
-        ASSERT_NO_FATAL_FAILURE(create_dir(path_to_file.parent_path()));
-
-        std::ofstream file(path_to_file.string());
-        ASSERT_TRUE(file.is_open());
-    };
-
-    const     fs::path         root_for_base = "/tmp";                   //* Обязан существовать
-    constexpr std::string_view base_template = "otsos_walk_test-XXXXXX"; //* Обязательно 6 X на конце
-
-    std::string create_temp_dir()
-    {
-        if(!fs::exists(root_for_base))
-        {
-            ADD_FAILURE() << "Произошла ошибка при проверке \"root_for_base\"";
-            return "";
-        }
-
-        std::string buffer(root_for_base / base_template.data());
-        if(!::mkdtemp(buffer.data()))
-        {
-            const int err = errno;
-            ADD_FAILURE() << "Не удалось создать временную директорию: "
-                          << std::error_code(err, std::generic_category()).message();
-            return "";
-        }
-
-        return buffer;
-    }
+    constexpr std::string_view base_tag = "walk_test";
 }
 
 struct LockedDir
@@ -98,9 +47,8 @@ struct FolderParam
     void SetUpFolderParams(const fs::path& base)
     {
         if(!locked_dirs.empty() && geteuid() == 0)
-            GTEST_SKIP() << "Тест с \"закрытыми\" директориями запущен с root";
-
-        ASSERT_TRUE(check_pref(base, root_for_base));
+            GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE), "
+                            "закрытые каталоги для него открыты";
 
         auto base_add = [&base](fs::path& path){ path = base / path; };
 
@@ -121,7 +69,7 @@ struct FolderParam
         //* Общая часть всех случаев. Идёт после build, потому что build может сделать
         //* корень ссылкой, а create_file создал бы его обычным каталогом
         ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, create_dir, &LockedDir::path));
-        ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(expected_files, create_file));
+        ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(expected_files, [](const fs::path& path) { create_file(path); }));
 
         if(!locked_dirs.empty())
         {
@@ -141,7 +89,7 @@ struct FolderParam
         }
     }
 
-    void TearDownFolderParams(const fs::path& base)
+    void TearDownFolderParams()
     {
         if(!locked_dirs.empty())
         {
@@ -155,12 +103,6 @@ struct FolderParam
                 }
             };
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, open_dir, &LockedDir::path));
-        }
-
-        if(fs::exists(base))
-        {
-            ASSERT_TRUE(check_pref(base, root_for_base));
-            fs::remove_all(base);
         }
     }
 };
@@ -193,10 +135,8 @@ class ListFilesTest : public ::testing::TestWithParam<FolderParam>
 
         void SetUp() override
         {
-            base_ = create_temp_dir();
-            ASSERT_FALSE(base_.empty());
-
-            folder_params_.SetUpFolderParams(base_);
+            ASSERT_FALSE(temp_dir_.path().empty());
+            folder_params_.SetUpFolderParams(temp_dir_.path());
 
             path_to_root = folder_params_.path_to_root;
         }
@@ -209,17 +149,12 @@ class ListFilesTest : public ::testing::TestWithParam<FolderParam>
 
         void TearDown() override
         {
-            folder_params_.TearDownFolderParams(base_);
-
-            //* Проверка, что временная директория удалена
-            EXPECT_FALSE(fs::exists(base_))
-                << std::format("Временная директория {0} не была удалена\n"
-                               "Введите команду для удаления: rm -r {0}", fs::canonical(base_).string());
+            folder_params_.TearDownFolderParams();
         }
 
     private:
         FolderParam folder_params_ = GetParam();
-        fs::path base_;
+        TempDir     temp_dir_{base_tag};
 };
 
 TEST_P(ListFilesTest, MatchesExpected)
@@ -523,27 +458,7 @@ const std::vector<FolderParam> kSpecialCases{
             const fs::path socket_path = self->path_to_root / "run/udev/control";
             ASSERT_NO_FATAL_FAILURE(create_dir(socket_path.parent_path()));
 
-            const int sock_fd = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
-            int err = errno;
-            ASSERT_GE(sock_fd, 0) << std::error_code(err, std::generic_category()).message();
-
-            sockaddr_un addr;
-            ::memset(&addr, 0, sizeof(addr));
-
-            const std::size_t path_size = ::strlen(socket_path.c_str());
-
-            ASSERT_LE(path_size + 1, sizeof(sockaddr_un::sun_path));
-
-            addr.sun_family = AF_UNIX;
-            ::memcpy(addr.sun_path, socket_path.c_str(), path_size + 1);
-
-            int res = ::bind(sock_fd, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr));
-            err = errno;
-            ASSERT_EQ(res, 0) << std::error_code(err, std::generic_category()).message();
-
-            res = ::close(sock_fd);
-            err = errno;
-            ASSERT_EQ(res, 0) << std::error_code(err, std::generic_category()).message();
+            ASSERT_NO_FATAL_FAILURE(create_socket_file(socket_path));
 
             ASSERT_TRUE(fs::is_socket(socket_path));
         },
@@ -556,13 +471,11 @@ const std::vector<FolderParam> kSpecialCases{
         {},
         +[](const FolderParam* const self)
         {
-            const fs::path fifo = self->path_to_root / "dev/initctl";
-            ASSERT_NO_FATAL_FAILURE(create_dir(fifo.parent_path()));
+            const fs::path fifo_path = self->path_to_root / "dev/initctl";
+            ASSERT_NO_FATAL_FAILURE(create_dir(fifo_path.parent_path()));
 
             //* В sysvinit /dev/initctl как раз FIFO
-            const int res = ::mkfifo(fifo.c_str(), 0600);
-            const int err = errno;
-            ASSERT_EQ(res, 0) << std::error_code(err, std::generic_category()).message();
+            ASSERT_NO_FATAL_FAILURE(create_fifo(fifo_path));
         },
         {"rootfs/etc/inittab"},
         {}
