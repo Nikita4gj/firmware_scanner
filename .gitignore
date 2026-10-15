@@ -28,8 +28,11 @@ compile_commands.json
 *.swo
 /.DS_Store
 
-# Python
+# Python (reference/)
+.venv/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
 
 # CMake-специфичное
 CMakeCache.txt
