@@ -3,6 +3,8 @@
 
 #include <gtest/gtest.h>
 
+#include <unistd.h>
+
 #include <system_error>
 #include <filesystem>
 #include <fstream>
@@ -67,6 +69,21 @@ TEST_F(ReportPathTest, RootUnderFile)
     //* stat на "file/x" даёт ENOTDIR, а не ENOENT
     touch("file");
     EXPECT_TRUE(otsos::walk::check_root(base / "file" / "x"));
+}
+
+TEST_F(ReportPathTest, RootClosed)
+{
+    if(::geteuid() == 0)
+        GTEST_SKIP() << "root читает каталог и без прав";
+
+    const fs::path root = base / "rootfs";
+    fs::create_directories(root);
+    fs::permissions(root, fs::perms::none, fs::perm_options::replace);
+
+    const std::error_code ec = otsos::walk::check_root(root);
+
+    fs::permissions(root, fs::perms::owner_all, fs::perm_options::replace);
+    EXPECT_EQ(ec, std::errc::permission_denied);
 }
 
 TEST_F(ReportPathTest, RelativeWithForwardSlashes)

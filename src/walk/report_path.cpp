@@ -35,7 +35,11 @@ namespace otsos::walk {
         if(!fs::is_directory(status))
             return std::make_error_code(std::errc::not_a_directory);
 
-        return {};
+        //* Каталог есть, но не читается (нет прав): обойти нельзя ничего,
+        //* поэтому это тоже кривой вход, а не partial с путём "."
+        fs::directory_iterator it(root, ec);
+
+        return ec;
     }
 
     std::string report_path(const fs::path& file, const fs::path& root)
