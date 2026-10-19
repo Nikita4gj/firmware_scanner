@@ -12,6 +12,7 @@ add_executable(unit_tests
     walk_tests/list_files_tests.cpp
     utility_tests/Fd_tests.cpp
     helpers/test_dir.cpp
+    elf_tests/ElfFile_tests.cpp
     )
 
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main otsos::core)
