@@ -21,8 +21,6 @@ namespace {
     using namespace otsos::test;
 
     using enum std::errc;
-
-    constexpr std::string_view base_tag = "walk_test";
 }
 
 struct LockedDir
@@ -38,7 +36,7 @@ struct FolderParam
     fs::path path_to_root;                          //* Путь к корню, относительно base
     std::vector<LockedDir> locked_dirs;             //* Директории, которые надо закрыть, относительно base
 
-    void (*build)(const FolderParam* const self);   //* Лямбда, которая строит корень и особые объекты случая.
+    void (*build)(const FolderParam* const self);   //* Функция, которая строит корень и особые объекты случая.
                                                     //* locked_dirs и expected_files фикстура создаёт после неё
 
     otsos::walk::Files  expected_files;             //* Ожидаемый вывод файлов
@@ -46,14 +44,11 @@ struct FolderParam
 
     void SetUpFolderParams(const fs::path& base)
     {
-        if(!locked_dirs.empty() && geteuid() == 0)
-            GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE), "
-                            "закрытые каталоги для него открыты";
-
         auto base_add = [&base](fs::path& path){ path = base / path; };
 
         base_add(path_to_root);
 
+        //* Вложенные каталоги закрываются раньше родителя: в закрытый родитель уже не войти
         std::ranges::sort(locked_dirs, [](const auto& l, const auto& r)
                           { return std::greater()(l.string().size(), r.string().size()); },
                           &LockedDir::path);
@@ -70,40 +65,6 @@ struct FolderParam
         //* корень ссылкой, а create_file создал бы его обычным каталогом
         ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, create_dir, &LockedDir::path));
         ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(expected_files, [](const fs::path& path) { create_file(path); }));
-
-        if(!locked_dirs.empty())
-        {
-            ASSERT_NO_FATAL_FAILURE(
-                std::ranges::for_each(locked_dirs, [&base](const fs::path& path)
-                                      { ASSERT_TRUE(check_pref(path, base)); },
-                                      &LockedDir::path)
-            );
-
-            auto lock_dir = [](const LockedDir& dir)
-            {
-                ASSERT_TRUE(fs::is_directory(dir.path));
-
-                fs::permissions(dir.path, dir.perms, fs::perm_options::replace);
-            };
-            ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, lock_dir));
-        }
-    }
-
-    void TearDownFolderParams()
-    {
-        if(!locked_dirs.empty())
-        {
-            std::ranges::reverse(locked_dirs);
-
-            auto open_dir = [](const fs::path& dir)
-            {
-                if(fs::is_directory(dir))
-                {
-                    ASSERT_NO_THROW(fs::permissions(dir, fs::perms::owner_all, fs::perm_options::replace));
-                }
-            };
-            ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, open_dir, &LockedDir::path));
-        }
     }
 };
 
@@ -128,16 +89,25 @@ namespace {
     }
 }
 
-class ListFilesTest : public ::testing::TestWithParam<FolderParam>
+class ListFilesTest : public TempDirPermsTest, public ::testing::WithParamInterface<FolderParam>
 {
     protected:
-        fs::path path_to_root;
-
         void SetUp() override
         {
-            ASSERT_FALSE(temp_dir_.path().empty());
-            folder_params_.SetUpFolderParams(temp_dir_.path());
+            TempDirPermsTest::SetUp();
 
+            if(HasFatalFailure())
+                return;
+
+            if(!folder_params_.locked_dirs.empty() && ::geteuid() == 0)
+                GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE)";
+
+            ASSERT_NO_FATAL_FAILURE(folder_params_.SetUpFolderParams(path_to_root));
+
+            for(const auto& dir : folder_params_.locked_dirs)
+                ASSERT_NO_FATAL_FAILURE(set_perms(dir.path, dir.perms));
+
+            //* Дальше path_to_root — корень обхода внутри временного каталога
             path_to_root = folder_params_.path_to_root;
         }
 
@@ -147,14 +117,8 @@ class ListFilesTest : public ::testing::TestWithParam<FolderParam>
             EXPECT_EQ(res.errors, folder_params_.expected_errors);
         }
 
-        void TearDown() override
-        {
-            folder_params_.TearDownFolderParams();
-        }
-
     private:
         FolderParam folder_params_ = GetParam();
-        TempDir     temp_dir_{base_tag};
 };
 
 TEST_P(ListFilesTest, MatchesExpected)

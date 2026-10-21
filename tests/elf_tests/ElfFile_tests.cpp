@@ -5,7 +5,6 @@
 #include <gtest/gtest.h>
 
 #include <sys/stat.h>
-#include <unistd.h>
 #include <fcntl.h>
 
 #include <system_error>
@@ -36,67 +35,10 @@ namespace {
         std::byte{'L'},
         std::byte{'F'}
     };
-
-    constexpr std::string_view base_tag = "elf_test";
 }
 
-class ElfFileCreateTest : public ::testing::Test
-{
-    protected:
-        fs::path path_to_root;
-
-        void SetUp() override
-        {
-            ASSERT_FALSE(temp_dir_.path().empty()) << "Временный каталог не создан, причина выше";
-
-            path_to_root = temp_dir_.path();
-        }
-
-    private:
-        TempDir temp_dir_{base_tag};
-};
-
-//* Тесты прав доступа. root их обходит, поэтому под ним тест прошёл бы
-//* по неверной причине, и он пропускается.
-//* Права каталога, изменённые через set_root_perms, TearDown возвращает до того,
-//* как TempDir удалит каталог: без w и x у каталога его содержимое не удалить
-class ElfFileCreatePermsTest : public ElfFileCreateTest
-{
-    protected:
-        void SetUp() override
-        {
-            ElfFileCreateTest::SetUp();
-
-            if(HasFatalFailure())
-                return;
-
-            if(::geteuid() == 0)
-                GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE), "
-                                "проверять здесь нечего";
-        }
-
-        void TearDown() override
-        {
-            if(!root_perms_changed_)
-                return;
-
-            std::error_code ec;
-            fs::permissions(path_to_root, fs::perms::owner_all, fs::perm_options::replace, ec);
-            EXPECT_FALSE(ec) << "Не удалось вернуть права каталогу " << path_to_root << ": " << ec.message();
-        }
-
-        void set_root_perms(fs::perms perms)
-        {
-            root_perms_changed_ = true;
-
-            std::error_code ec;
-            fs::permissions(path_to_root, perms, fs::perm_options::replace, ec);
-            ASSERT_FALSE(ec) << ec.message();
-        }
-
-    private:
-        bool root_perms_changed_ = false;
-};
+class ElfFileCreateTest      : public TempDirTest      {};
+class ElfFileCreatePermsTest : public TempDirPermsTest {};
 
 //* Обычные файлы
 
@@ -114,7 +56,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfMagic)
     EXPECT_TRUE(elf_file.has_value());
 }
 
-//* create обязан очистить ec сам, а не полагаться на вызывающего
+//* create обязан очистить ec сам
 TEST_F(ElfFileCreateTest, AcceptsElfAndClearsStaleErrorCode)
 {
     const fs::path path = path_to_root / "elf";
@@ -242,16 +184,14 @@ TEST_F(ElfFileCreateTest, ReportsDirectory)
 
 //* Права доступа
 
-//* Права файлу возвращать не нужно: удаление файла зависит от прав каталога, а не самого файла
 TEST_F(ElfFileCreatePermsTest, ReportsNoReadPermission)
 {
     const fs::path path = path_to_root / "no_perm";
 
     ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(set_perms(path, fs::perms::none));
 
     std::error_code ec;
-    fs::permissions(path, fs::perms::none, fs::perm_options::replace, ec);
-    ASSERT_FALSE(ec) << ec.message();
 
     auto elf_file = ElfFile::create(path, ec);
 
@@ -267,7 +207,7 @@ TEST_F(ElfFileCreatePermsTest, AcceptsInDirWithReadAndSearch)
     const fs::path path = path_to_root / "elf";
 
     ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
-    ASSERT_NO_FATAL_FAILURE(set_root_perms(fs::perms::owner_read | fs::perms::owner_exec));
+    ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_read | fs::perms::owner_exec));
 
     std::error_code ec;
 
@@ -282,7 +222,7 @@ TEST_F(ElfFileCreatePermsTest, AcceptsInDirWithSearchOnly)
     const fs::path path = path_to_root / "elf";
 
     ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
-    ASSERT_NO_FATAL_FAILURE(set_root_perms(fs::perms::owner_exec));
+    ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_exec));
 
     std::error_code ec;
 
@@ -297,7 +237,7 @@ TEST_F(ElfFileCreatePermsTest, ReportsInDirWithReadOnly)
     const fs::path path = path_to_root / "elf";
 
     ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
-    ASSERT_NO_FATAL_FAILURE(set_root_perms(fs::perms::owner_read));
+    ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_read));
 
     std::error_code ec;
 
@@ -312,7 +252,7 @@ TEST_F(ElfFileCreatePermsTest, ReportsInDirWithReadWrite)
     const fs::path path = path_to_root / "elf";
 
     ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
-    ASSERT_NO_FATAL_FAILURE(set_root_perms(fs::perms::owner_read | fs::perms::owner_write));
+    ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_read | fs::perms::owner_write));
 
     std::error_code ec;
 

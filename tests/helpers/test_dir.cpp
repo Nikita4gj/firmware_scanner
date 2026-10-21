@@ -4,13 +4,16 @@
 
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include <system_error>
 #include <string_view>
 #include <filesystem>
+#include <algorithm>
 #include <fstream>
 #include <cstdlib>
 #include <format>
+#include <ranges>
 #include <cerrno>
 #include <string>
 #include <ios>
@@ -56,6 +59,18 @@ namespace {
 
         return fs::path(buffer);
     }
+
+    //* "Suite.Name" текущего теста. В именах параметризованных тестов есть '/',
+    //* в имени каталога он стал бы разделителем пути
+    std::string current_test_tag()
+    {
+        const auto* info = ::testing::UnitTest::GetInstance()->current_test_info();
+
+        std::string tag = std::string(info->test_suite_name()) + "." + info->name();
+        std::ranges::replace(tag, '/', '_');
+
+        return tag;
+    }
 }
 
 namespace otsos::test {
@@ -90,6 +105,50 @@ namespace otsos::test {
     const fs::path& TempDir::path() const noexcept
     {
         return path_;
+    }
+
+    TempDirTest::TempDirTest() : temp_dir_{current_test_tag()} {}
+
+    void TempDirTest::SetUp()
+    {
+        ASSERT_FALSE(temp_dir_.path().empty()) << "Временный каталог не создан, причина выше";
+
+        path_to_root = temp_dir_.path();
+    }
+
+    void TempDirPermsTest::SetUp()
+    {
+        TempDirTest::SetUp();
+
+        if(HasFatalFailure())
+            return;
+
+        if(::geteuid() == 0)
+            GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE)";
+    }
+
+    void TempDirPermsTest::TearDown()
+    {
+        for(const auto& path : changed_perms_ | std::views::reverse)
+        {
+            std::error_code ec;
+            fs::permissions(path, fs::perms::owner_all, fs::perm_options::replace, ec);
+            EXPECT_FALSE(ec) << "Не удалось вернуть права " << path << ": " << ec.message();
+        }
+    }
+
+    void TempDirPermsTest::set_perms(const fs::path& path, fs::perms perms)
+    {
+        std::error_code ec;
+
+        //* check_pref не пропускает сам каталог, его проверяет equivalent
+        ASSERT_TRUE(check_pref(path, path_to_root) || fs::equivalent(path, path_to_root, ec))
+            << path << " лежит вне временного каталога " << path_to_root;
+
+        fs::permissions(path, perms, fs::perm_options::replace, ec);
+        ASSERT_FALSE(ec) << "Не удалось изменить права " << path << ": " << ec.message();
+
+        changed_perms_.push_back(path);
     }
 
     void create_dir(const fs::path& path_to_dir)

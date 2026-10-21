@@ -1,8 +1,11 @@
 #pragma once
 
+#include <gtest/gtest.h>
+
 #include <string_view>
 #include <filesystem>
 #include <cstddef>
+#include <vector>
 #include <span>
 
 namespace otsos::test {
@@ -32,5 +35,34 @@ namespace otsos::test {
 
         private:
             const std::filesystem::path path_;
+    };
+
+    //* Фикстура с временным каталогом в path_to_root, каталог назван по имени теста
+    class TempDirTest : public ::testing::Test
+    {
+        protected:
+            std::filesystem::path path_to_root;
+
+            TempDirTest();
+
+            void SetUp() override;
+
+        private:
+            TempDir temp_dir_;
+    };
+
+    //* Для тестов прав: root обходит проверку прав (CAP_DAC_OVERRIDE), под ним тесты пропускаются.
+    //* Права, изменённые через set_perms, TearDown возвращает в обратном порядке
+    //* до удаления каталога: без w и x у каталога его содержимое не удалить
+    class TempDirPermsTest : public TempDirTest
+    {
+        protected:
+            void SetUp() override;
+            void TearDown() override;
+
+            void set_perms(const std::filesystem::path& path, std::filesystem::perms perms);
+
+        private:
+            std::vector<std::filesystem::path> changed_perms_;
     };
 }
