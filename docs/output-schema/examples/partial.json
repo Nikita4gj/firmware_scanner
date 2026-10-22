@@ -1,0 +1,57 @@
+{
+  "components": [
+    {
+      "confidence": "low",
+      "evidence": [
+        {
+          "kind": "symbol_set",
+          "layer": "L3",
+          "match": "png_create_read_struct\npng_read_info\npng_set_IHDR",
+          "offset": null,
+          "path": "usr/lib/libpng16.so.16"
+        },
+        {
+          "kind": "soname",
+          "layer": "L3",
+          "match": "libpng16.so.16",
+          "offset": 12345,
+          "path": "usr/lib/libpng16.so.16"
+        }
+      ],
+      "id": "libpng@1.6.34..1.6.37",
+      "layer": "L3",
+      "name": "libpng",
+      "version": null,
+      "version_range": {
+        "max": "1.6.37",
+        "min": "1.6.34"
+      }
+    }
+  ],
+  "file_errors": [
+    {
+      "code": "parse_failed",
+      "message": "cannot parse file",
+      "path": "bin/broken"
+    },
+    {
+      "code": "permission_denied",
+      "message": "permission denied",
+      "path": "etc/shadow"
+    }
+  ],
+  "input": {
+    "path": "/tmp/fw/rootfs"
+  },
+  "scanner": {
+    "name": "otsos",
+    "version": "0.1.0"
+  },
+  "schema_version": "0.2.0",
+  "stats": {
+    "elf_files": 3,
+    "files_seen": 80,
+    "files_with_errors": 2
+  },
+  "status": "partial"
+}

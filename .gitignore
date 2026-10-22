@@ -28,6 +28,9 @@ compile_commands.json
 *.swo
 /.DS_Store
 
+# Python
+__pycache__/
+
 # CMake-специфичное
 CMakeCache.txt
 CMakeFiles/

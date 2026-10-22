@@ -1,0 +1,423 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://otsos.invalid/schemas/output/0.2.0.json",
+  "title": "Otsos core output",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scanner",
+    "input",
+    "status",
+    "stats",
+    "components",
+    "file_errors"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "Версия этой схемы. Платформа сверяет её со своей.",
+      "const": "0.2.0"
+    },
+    "scanner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version"
+      ],
+      "properties": {
+        "name": {
+          "const": "otsos"
+        },
+        "version": {
+          "description": "Версия ядра, как в otsos::version().",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "description": "Каталог, который передали ядру, как есть, без нормализации; записан по правилу экранирования (rules.md, правило 3).",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "status": {
+      "description": "ok: всё разобрали (код возврата 0). partial: часть файлов не разобралась, см. file_errors (код 1).",
+      "enum": [
+        "ok",
+        "partial"
+      ]
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "files_seen",
+        "elf_files",
+        "files_with_errors"
+      ],
+      "properties": {
+        "files_seen": {
+          "description": "Пути обычных файлов, которые нашёл обход: каждый путь отдельно, жёсткие ссылки тоже. Символические ссылки, каталоги, устройства, каналы, сокеты и файлы внутри нечитаемых каталогов не считаются (rules.md, правило 7).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "elf_files": {
+          "description": "Из files_seen — файлы, первые 4 байта которых 7F 45 4C 46. Файл, который не удалось прочитать, сюда не входит. Всегда elf_files ≤ files_seen.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "files_with_errors": {
+          "description": "Число уникальных path в file_errors, включая каталоги. Может быть больше files_seen: нечитаемый каталог — ошибка, но не файл.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "components": {
+      "description": "Найденные компоненты. id уникален; порядок — по id, побайтово в UTF-8 (rules.md, правило 2).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/component"
+      },
+      "uniqueItems": true
+    },
+    "file_errors": {
+      "description": "Ошибки по файлам и каталогам. Пусто, если status = ok. Порядок — по path, затем code, затем message; одинаковые записи не повторяются (rules.md, правила 2 и 4).",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/file_error"
+      },
+      "uniqueItems": true
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "ok"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "file_errors": {
+            "maxItems": 0
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "file_errors": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "relative_path": {
+      "description": "Путь внутри input.path: через '/', без ведущего '/', без частей '.', '..' и пустых. Записан по правилу экранирования (rules.md, правила 3 и 4).",
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(?!/)(?!.*//)(?!.*/$)(?!(.*/)?\\.\\.?(/|$)).+$"
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "version",
+        "version_range",
+        "layer",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "description": "Уникальный идентификатор внутри одного вывода: «имя@версия», «имя@мин..макс» или «имя@?», если версия неизвестна. Два компонента с одинаковым id — ошибка: их надо слить в один.",
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "description": "Каноническое имя, в нижнем регистре: openssl, busybox, dnsmasq.",
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "description": "Точная версия или null.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "version_range": {
+          "description": "Диапазон версий, если точно определить не удалось (типично для L3). Границы включены. null, если задана точная версия.",
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "min",
+                "max"
+              ],
+              "properties": {
+                "min": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "max": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          ]
+        },
+        "layer": {
+          "description": "Слой, который принял итоговое решение",
+          "$ref": "#/$defs/layer"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "linkage": {
+          "description": "Необязательное. Как компонент попал в образ. Поля нет — неизвестно. Зарезервировано под M5/L4.",
+          "enum": [
+            "dynamic",
+            "static"
+          ]
+        },
+        "evidence": {
+          "description": "Минимум одно. Порядок — по layer, path, offset (null первым), kind, match, signature_id (нет — первым), match_truncated (нет — первым); одинаковые не повторяются (rules.md, правило 2).",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "uniqueItems": true
+        }
+      },
+      "not": {
+        "description": "Версия и диапазон одновременно не задаются.",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "version_range": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "version",
+          "version_range"
+        ]
+      }
+    },
+    "layer": {
+      "enum": [
+        "L1",
+        "L2",
+        "L3",
+        "L4"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "layer",
+        "kind",
+        "path",
+        "offset",
+        "match"
+      ],
+      "properties": {
+        "layer": {
+          "$ref": "#/$defs/layer"
+        },
+        "kind": {
+          "description": "Что за находка. opkg_record: запись в базе opkg (L1). version_string: строка версии вроде «OpenSSL 1.1.1k» (L2). soname: DT_SONAME. needed: DT_NEEDED. symbol_set: набор имён функций из .dynsym (L3).",
+          "enum": [
+            "opkg_record",
+            "version_string",
+            "soname",
+            "needed",
+            "symbol_set"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "offset": {
+          "description": "Номер первого байта найденного фрагмента в исходном файле, с 0, до экранирования; при обрезке match не меняется. null, если у находки нет одного места (symbol_set).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "match": {
+          "description": "Найденный фрагмент по правилу экранирования (rules.md, правило 3). Длина — в символах (кодовых точках) готовой строки, не больше 512; режется по целым единицам: символ, целая \\xNN или разделитель строк целиком (правило 5). symbol_set: уникальные экранированные имена, побайтово по возрастанию, через перевод строки, обрезка только по целым именам.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "match_truncated": {
+          "description": "Необязательное: есть, только если match обрезан. Поля нет — не обрезан.",
+          "const": true
+        },
+        "signature_id": {
+          "description": "Необязательное. Идентификатор сигнатуры из signatures/ (для L2), чтобы результат воспроизводился.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "file_error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/relative_path"
+        },
+        "code": {
+          "enum": [
+            "read_failed",
+            "permission_denied",
+            "parse_failed",
+            "unsupported_format",
+            "too_large",
+            "timeout"
+          ]
+        },
+        "message": {
+          "description": "Определяется только code, по таблице (rules.md, правило 6). Подробности — в stderr.",
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "read_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "message": {
+                "const": "cannot read file"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "permission_denied"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "message": {
+                "const": "permission denied"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "parse_failed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "message": {
+                "const": "cannot parse file"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "unsupported_format"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "message": {
+                "const": "unsupported file format"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "too_large"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "message": {
+                "const": "file is too large"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "code": {
+                "const": "timeout"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "message": {
+                "const": "processing timed out"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

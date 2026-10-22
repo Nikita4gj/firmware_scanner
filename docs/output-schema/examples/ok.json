@@ -1,0 +1,63 @@
+{
+  "components": [
+    {
+      "confidence": "high",
+      "evidence": [
+        {
+          "kind": "opkg_record",
+          "layer": "L1",
+          "match": "Package: dnsmasq\\x0aVersion: 2.80-16",
+          "offset": 5120,
+          "path": "usr/lib/opkg/status"
+        },
+        {
+          "kind": "version_string",
+          "layer": "L2",
+          "match": "dnsmasq-2.80",
+          "offset": 106784,
+          "path": "usr/sbin/dnsmasq",
+          "signature_id": "dnsmasq-version"
+        }
+      ],
+      "id": "dnsmasq@2.80",
+      "layer": "L1",
+      "linkage": "dynamic",
+      "name": "dnsmasq",
+      "version": "2.80",
+      "version_range": null
+    },
+    {
+      "confidence": "high",
+      "evidence": [
+        {
+          "kind": "version_string",
+          "layer": "L2",
+          "match": "OpenSSL 1.1.1k  25 Mar 2021",
+          "offset": 238880,
+          "path": "usr/lib/libssl.so.1.1",
+          "signature_id": "openssl-version"
+        }
+      ],
+      "id": "openssl@1.1.1k",
+      "layer": "L2",
+      "name": "openssl",
+      "version": "1.1.1k",
+      "version_range": null
+    }
+  ],
+  "file_errors": [],
+  "input": {
+    "path": "testdata/openwrt-min/rootfs"
+  },
+  "scanner": {
+    "name": "otsos",
+    "version": "0.1.0"
+  },
+  "schema_version": "0.2.0",
+  "stats": {
+    "elf_files": 41,
+    "files_seen": 612,
+    "files_with_errors": 0
+  },
+  "status": "ok"
+}

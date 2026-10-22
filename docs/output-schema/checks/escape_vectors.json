@@ -1,0 +1,112 @@
+[
+  {
+    "name": "ascii",
+    "input_hex": "6c69622f6c696273736c2e736f",
+    "expected": "lib/libssl.so"
+  },
+  {
+    "name": "utf8_cyrillic",
+    "input_hex": "7573722f73686172652fd0b62e747874",
+    "expected": "usr/share/ж.txt"
+  },
+  {
+    "name": "utf8_4byte",
+    "input_hex": "f09f9880",
+    "expected": "😀"
+  },
+  {
+    "name": "invalid_bytes",
+    "input_hex": "62696e2ffffe2d626164",
+    "expected": "bin/\\xff\\xfe-bad"
+  },
+  {
+    "name": "backslash",
+    "input_hex": "615c62",
+    "expected": "a\\x5cb"
+  },
+  {
+    "name": "literal_backslash_x",
+    "input_hex": "5c786666",
+    "expected": "\\x5cxff"
+  },
+  {
+    "name": "nul",
+    "input_hex": "780079",
+    "expected": "x\\x00y"
+  },
+  {
+    "name": "tab",
+    "input_hex": "7461620968657265",
+    "expected": "tab\\x09here"
+  },
+  {
+    "name": "newline",
+    "input_hex": "6c696e650a6e657874",
+    "expected": "line\\x0anext"
+  },
+  {
+    "name": "carriage_return",
+    "input_hex": "610d62",
+    "expected": "a\\x0db"
+  },
+  {
+    "name": "escape_char",
+    "input_hex": "1b5b324a",
+    "expected": "\\x1b[2J"
+  },
+  {
+    "name": "del",
+    "input_hex": "64656c7f",
+    "expected": "del\\x7f"
+  },
+  {
+    "name": "truncated_sequence",
+    "input_hex": "e28241",
+    "expected": "\\xe2\\x82A"
+  },
+  {
+    "name": "utf8_surrogate",
+    "input_hex": "eda080",
+    "expected": "\\xed\\xa0\\x80"
+  },
+  {
+    "name": "overlong",
+    "input_hex": "c0af",
+    "expected": "\\xc0\\xaf"
+  },
+  {
+    "name": "above_10ffff",
+    "input_hex": "f4908080",
+    "expected": "\\xf4\\x90\\x80\\x80"
+  },
+  {
+    "name": "c1_kept",
+    "input_hex": "61c28062",
+    "expected": "ab"
+  },
+  {
+    "name": "nel_escaped",
+    "input_hex": "61c28562",
+    "expected": "a\\xc2\\x85b"
+  },
+  {
+    "name": "line_separator_escaped",
+    "input_hex": "61e280a862",
+    "expected": "a\\xe2\\x80\\xa8b"
+  },
+  {
+    "name": "paragraph_separator_escaped",
+    "input_hex": "61e280a962",
+    "expected": "a\\xe2\\x80\\xa9b"
+  },
+  {
+    "name": "lone_continuation",
+    "input_hex": "80",
+    "expected": "\\x80"
+  },
+  {
+    "name": "percent_kept",
+    "input_hex": "25732e2564",
+    "expected": "%s.%d"
+  }
+]
