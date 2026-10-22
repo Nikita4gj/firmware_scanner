@@ -1,0 +1,50 @@
+name: reference
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'reference/**', '.github/workflows/reference.yml' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'reference/**', '.github/workflows/reference.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    name: reference / Python
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: reference
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Прибито к коммиту: тег можно перевесить на другой код, коммит — нет
+      - name: Install uv
+        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          working-directory: reference
+
+      # --locked: если uv.lock не совпадает с pyproject.toml, падаем, а не обновляем
+      - name: Install dependencies
+        run: uv sync --locked
+
+      # Раннер работает не от root, поэтому тесты прав здесь не пропускаются
+      - name: Tests
+        run: uv run pytest -v -rs
+
+      - name: Ruff check
+        run: uv run ruff check .
+
+      - name: Ruff format
+        run: uv run ruff format --check .
