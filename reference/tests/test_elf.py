@@ -10,31 +10,16 @@ import errno
 import os
 
 import pytest
+from helpers import needs_non_root
 
 import otsos_ref.elf as elf
 from otsos_ref.elf import has_elf_magic
-
-needs_non_root = pytest.mark.skipif(os.geteuid() == 0, reason="root читает файлы и без прав")
 
 
 def check(path, data=None):
     if data is not None:
         path.write_bytes(data)
     return has_elf_magic(os.fsencode(path))
-
-
-@pytest.fixture
-def locked(tmp_path):
-    """Права после теста возвращаются, иначе pytest не удалит каталог."""
-    paths = []
-
-    def lock(path, mode):
-        os.chmod(path, mode)
-        paths.append(path)
-
-    yield lock
-    for p in paths:
-        os.chmod(p, 0o700)
 
 
 # --- обычные файлы
@@ -118,29 +103,29 @@ def test_reports_read_error_and_closes_fd(tmp_path, monkeypatch):
 
 
 @needs_non_root
-def test_reports_no_read_permission(tmp_path, locked):
+def test_reports_no_read_permission(tmp_path, set_perms):
     (tmp_path / "f").write_bytes(b"\x7fELF")
-    locked(tmp_path / "f", 0o000)
+    set_perms(tmp_path / "f", 0o000)
     with pytest.raises(PermissionError):
         check(tmp_path / "f")
 
 
 @needs_non_root
-def test_accepts_in_dir_with_search_only(tmp_path, locked):
+def test_accepts_in_dir_with_search_only(tmp_path, set_perms):
     # чтобы открыть файл по имени, у каталога нужен x, r не нужен
     d = tmp_path / "d"
     d.mkdir()
     (d / "f").write_bytes(b"\x7fELF")
-    locked(d, 0o100)
+    set_perms(d, 0o100)
     assert check(d / "f")
 
 
 @needs_non_root
-def test_reports_in_dir_with_read_only(tmp_path, locked):
+def test_reports_in_dir_with_read_only(tmp_path, set_perms):
     d = tmp_path / "d"
     d.mkdir()
     (d / "f").write_bytes(b"\x7fELF")
-    locked(d, 0o400)
+    set_perms(d, 0o400)
     with pytest.raises(PermissionError):
         check(d / "f")
 
