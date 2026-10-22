@@ -238,6 +238,46 @@ def test_error_codes_by_errno(tmp_path, monkeypatch, exc, code):
     assert run(tmp_path).errors == [WalkError(b"d", code)]
 
 
+class _BrokenEntry:
+    """Элемент, тип которого ОС назвать не смогла: is_symlink падает, как lstat с EACCES."""
+
+    def __init__(self, real):
+        self.name, self.path = real.name, real.path
+
+    def is_symlink(self):
+        raise PermissionError(errno.EACCES, "denied")
+
+
+def test_entry_type_error_is_error_on_entry(tmp_path, monkeypatch):
+    # тип обычно лежит в самом каталоге (d_type); если нет, Python спрашивает lstat,
+    # и тот может упасть. Ошибка — на путь элемента, соседи и обход живут дальше
+    create_file(tmp_path / "d" / "bad")
+    create_file(tmp_path / "d" / "good")
+    real_scandir = os.scandir
+
+    class _Wrapped:
+        def __init__(self, path):
+            self._it = real_scandir(path)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            self._it.close()
+
+        def __iter__(self):
+            return self
+
+        def __next__(self):
+            entry = next(self._it)
+            return _BrokenEntry(entry) if entry.name == b"bad" else entry
+
+    monkeypatch.setattr(walk.os, "scandir", _Wrapped)
+    assert run(tmp_path) == WalkResult(
+        files=[b"d/good"], errors=[WalkError(b"d/bad", "permission_denied")]
+    )
+
+
 def test_os_maps_eperm_to_permission_error():
     # опора правила: Python сам делает из EPERM исключение PermissionError
     assert type(OSError(errno.EPERM, "x")) is PermissionError
