@@ -23,7 +23,7 @@ compile_commands.json
 # IDE
 /.vscode/
 /.obsidian/
-/.idea/
+.idea/
 *.swp
 *.swo
 /.DS_Store
