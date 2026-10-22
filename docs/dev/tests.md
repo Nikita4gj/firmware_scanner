@@ -4,7 +4,7 @@
 
 ## Где лежат
 
-Тесты одного файла `src/<модуль>/<файл>.cpp` лежат в `tests/<модуль>_tests/<файл>_tests.cpp`. Например, `src/report/report_path.cpp` проверяется в `tests/report_tests/report_path_tests.cpp`. Новый файл тестов нужно добавить в `add_executable(unit_tests ...)` в `tests/CMakeLists.txt`.
+Тесты одного файла `src/lib/<модуль>/<файл>.cpp` лежат в `tests/<модуль>_tests/<файл>_tests.cpp`. Например, `src/lib/report/report_path.cpp` проверяется в `tests/report_tests/report_path_tests.cpp`. Новый файл тестов нужно добавить в `add_executable(unit_tests ...)` в `tests/CMakeLists.txt`.
 
 Общие функции и фикстуры лежат в `tests/helpers/test_dir.hpp`.
 

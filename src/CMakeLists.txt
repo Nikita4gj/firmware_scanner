@@ -1,9 +1,9 @@
 add_library(otsos_core STATIC 
     version.cpp
-    walk/list_files.cpp
-    utility/Fd.cpp
-    elf/ElfFile.cpp
-    report/report_path.cpp
+    lib/walk/list_files.cpp
+    lib/utility/Fd.cpp
+    lib/elf/ElfFile.cpp
+    lib/report/report_path.cpp
     )
 add_library(otsos::core ALIAS otsos_core)
 
