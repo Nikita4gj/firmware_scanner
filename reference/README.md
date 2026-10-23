@@ -23,6 +23,6 @@ uv run ruff check . && uv run ruff format --check .
 
 ## CI
 
-Workflow `reference` (`.github/workflows/reference.yml`) запускается на PR и на `main`, только если менялся `reference/` или сам workflow. На Linux, не от root, он делает то же, что команды выше: `uv sync --locked`, `pytest`, `ruff check` и `ruff format --check`. `--locked` роняет сборку, если `uv.lock` не совпадает с `pyproject.toml`: после правки зависимостей нужно запустить `uv lock` и закоммитить `uv.lock`.
+Workflow `reference` (`.github/workflows/reference.yml`) запускается на PR и на `main`, только если менялись `reference/`, `THIRD_PARTY_NOTICES` или сам workflow. На Linux, не от root, он делает то же, что команды выше: `uv sync --locked`, `pytest`, `ruff check` и `ruff format --check`. `--locked` роняет сборку, если `uv.lock` не совпадает с `pyproject.toml`: после правки зависимостей нужно запустить `uv lock` и закоммитить `uv.lock`. Тест `test_notices.py` сверяет версии pytest и ruff в `THIRD_PARTY_NOTICES` с `uv.lock`: обновили `uv.lock` — поправьте и `THIRD_PARTY_NOTICES`.
 
 Сравнения вывода двух реализаций на `testdata/` пока нет: для него нужны CLI и `testdata/`.
