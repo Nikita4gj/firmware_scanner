@@ -27,6 +27,7 @@ include(Coverage)
 include(BuildTypes)
 include(PrintFlags)
 include(GNUInstallDirs)
+include(FetchContent)
 
 enable_testing()
 
