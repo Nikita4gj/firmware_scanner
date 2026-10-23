@@ -2,11 +2,10 @@
 
 import errno
 import os
-import socket
 import sys
 
 import pytest
-from helpers import create_file, needs_non_root
+from helpers import create_file, create_socket_file, needs_non_root
 
 import otsos_ref.walk as walk
 from otsos_ref.walk import WalkError, WalkResult, list_files
@@ -99,14 +98,16 @@ def test_hard_links_count_per_path(tmp_path):
 def test_fifo_and_socket_are_skipped(tmp_path):
     create_file(tmp_path / "f")
     os.mkfifo(tmp_path / "fifo")
-    sock = socket.socket(socket.AF_UNIX)
-    try:
-        sock.bind(os.fsencode(tmp_path / "s"))
-    except OSError:  # путь к сокету длиннее лимита — тогда без сокета
-        pass
-    finally:
-        sock.close()
+    create_socket_file(tmp_path / "run" / "udev" / "control")
     assert run(tmp_path) == WalkResult(files=[b"f"], errors=[])
+
+
+def test_unusual_names_are_kept(tmp_path):
+    # как UnusualNames в C++: два пробела, перевод строки, точка в начале
+    names = [b".extroot-uuid", b"S10  boot", b"luci\nstatic.js"]
+    for name in names:
+        create_file(tmp_path / os.fsdecode(name))
+    assert run(tmp_path).files == names
 
 
 def test_empty_dirs_give_nothing(tmp_path):

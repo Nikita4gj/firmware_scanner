@@ -10,7 +10,7 @@ import errno
 import os
 
 import pytest
-from helpers import needs_non_root
+from helpers import create_socket_file, needs_non_root
 
 import otsos_ref.elf as elf
 from otsos_ref.elf import has_elf_magic
@@ -130,12 +130,43 @@ def test_reports_in_dir_with_read_only(tmp_path, set_perms):
         check(d / "f")
 
 
+@needs_non_root
+def test_reports_in_dir_with_read_write(tmp_path, set_perms):
+    # w без x тоже не даёт открыть файл по имени
+    d = tmp_path / "d"
+    d.mkdir()
+    (d / "f").write_bytes(b"\x7fELF")
+    set_perms(d, 0o600)
+    with pytest.raises(PermissionError):
+        check(d / "f")
+
+
 # --- особые файлы: обход их не отдаёт, но файл могли подменить после обхода
 
 
 def test_rejects_fifo_without_writer(tmp_path):
     os.mkfifo(tmp_path / "p")
     assert not check(tmp_path / "p")  # O_NONBLOCK: open не ждёт писателя, read отдаёт 0
+
+
+def test_rejects_fifo_with_writer(tmp_path):
+    # писатель держит канал открытым, данных нет: read с O_NONBLOCK даёт EAGAIN.
+    # O_RDWR, потому что O_WRONLY ждал бы читателя, а с O_NONBLOCK без читателя — ENXIO
+    os.mkfifo(tmp_path / "p")
+    writer = os.open(tmp_path / "p", os.O_RDWR | os.O_CLOEXEC)
+    try:
+        assert not check(tmp_path / "p")
+    finally:
+        os.close(writer)
+
+
+def test_reports_socket(tmp_path):
+    # open на файле сокета не проходит: ENXIO в Linux, EOPNOTSUPP в macOS.
+    # Это не отказ в правах, значит в выводе read_failed
+    create_socket_file(tmp_path / "s")
+    with pytest.raises(OSError) as exc:
+        check(tmp_path / "s")
+    assert exc.value.errno in {errno.ENXIO, errno.EOPNOTSUPP}
 
 
 def test_rejects_fifo_without_data(tmp_path, monkeypatch):
