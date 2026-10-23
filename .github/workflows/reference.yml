@@ -3,10 +3,10 @@ name: reference
 on:
   push:
     branches: [ main ]
-    paths: [ 'reference/**', '.github/workflows/reference.yml' ]
+    paths: [ 'reference/**', 'THIRD_PARTY_NOTICES', '.github/workflows/reference.yml' ]
   pull_request:
     branches: [ main ]
-    paths: [ 'reference/**', '.github/workflows/reference.yml' ]
+    paths: [ 'reference/**', 'THIRD_PARTY_NOTICES', '.github/workflows/reference.yml' ]
   workflow_dispatch:
 
 permissions:
