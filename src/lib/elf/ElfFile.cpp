@@ -12,7 +12,7 @@
 namespace {
     namespace fs = std::filesystem;
 
-    constexpr std::byte elf_magic[] = {
+    constexpr std::byte ELF_MAGIC[] = {
         std::byte{0x7F}, 
         std::byte{'E'}, 
         std::byte{'L'}, 
@@ -57,7 +57,7 @@ namespace {
             read_bytes += static_cast<size_t>(res);
         }
 
-        return std::memcmp(buffer, elf_magic, sizeof(buffer)) == 0;
+        return std::memcmp(buffer, ELF_MAGIC, sizeof(buffer)) == 0;
     }
 }
 

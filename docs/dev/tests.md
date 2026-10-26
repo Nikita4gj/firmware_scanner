@@ -32,7 +32,7 @@ unshare -r build/default/bin/Debug/unit_tests                     # как по�
 Внутри этих функций стоят `ASSERT_*`. `ASSERT` в функции завершает только её, а тест продолжается, поэтому вызов оборачивается в `ASSERT_NO_FATAL_FAILURE`:
 
 ```cpp
-ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
 ```
 
 ## Фикстуры

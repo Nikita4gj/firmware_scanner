@@ -29,7 +29,7 @@ namespace {
     
     using enum std::errc;
 
-    constexpr std::byte elf_magic[] = {
+    constexpr std::byte ELF_MAGIC[] = {
         std::byte{0x7F},
         std::byte{'E'},
         std::byte{'L'},
@@ -46,7 +46,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfMagic)
 {
     const fs::path path = path_to_root / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
 
     std::error_code ec;
 
@@ -61,7 +61,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfAndClearsStaleErrorCode)
 {
     const fs::path path = path_to_root / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
 
     std::error_code ec = std::make_error_code(permission_denied);
 
@@ -77,7 +77,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfAndKeepsPathAsGiven)
 {
     const fs::path path = path_to_root / "." / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
 
     std::error_code ec;
 
@@ -107,7 +107,7 @@ TEST_F(ElfFileCreateTest, RejectsTruncatedMagic)
 {
     const fs::path path = path_to_root / "truncated";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, std::span(elf_magic).first(3)));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, std::span(ELF_MAGIC).first(3)));
 
     std::error_code ec;
 
@@ -123,9 +123,9 @@ TEST_F(ElfFileCreateTest, RejectsAlmostElfMagic)
     const fs::path path = path_to_root / "almost_elf";
 
     const std::byte almost_elf[] = {
-        elf_magic[0],
-        elf_magic[1],
-        elf_magic[2],
+        ELF_MAGIC[0],
+        ELF_MAGIC[1],
+        ELF_MAGIC[2],
         std::byte{'G'}
     };
 
@@ -188,7 +188,7 @@ TEST_F(ElfFileCreatePermsTest, ReportsNoReadPermission)
 {
     const fs::path path = path_to_root / "no_perm";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
     ASSERT_NO_FATAL_FAILURE(set_perms(path, fs::perms::none));
 
     std::error_code ec;
@@ -206,7 +206,7 @@ TEST_F(ElfFileCreatePermsTest, AcceptsInDirWithReadAndSearch)
 {
     const fs::path path = path_to_root / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
     ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_read | fs::perms::owner_exec));
 
     std::error_code ec;
@@ -221,7 +221,7 @@ TEST_F(ElfFileCreatePermsTest, AcceptsInDirWithSearchOnly)
 {
     const fs::path path = path_to_root / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
     ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_exec));
 
     std::error_code ec;
@@ -236,7 +236,7 @@ TEST_F(ElfFileCreatePermsTest, ReportsInDirWithReadOnly)
 {
     const fs::path path = path_to_root / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
     ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_read));
 
     std::error_code ec;
@@ -251,7 +251,7 @@ TEST_F(ElfFileCreatePermsTest, ReportsInDirWithReadWrite)
 {
     const fs::path path = path_to_root / "elf";
 
-    ASSERT_NO_FATAL_FAILURE(create_file(path, elf_magic));
+    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
     ASSERT_NO_FATAL_FAILURE(set_perms(path_to_root, fs::perms::owner_read | fs::perms::owner_write));
 
     std::error_code ec;

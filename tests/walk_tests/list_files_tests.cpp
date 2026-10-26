@@ -129,7 +129,7 @@ TEST_P(ListFilesTest, MatchesExpected)
 }
 
 //* Корень обхода
-const std::vector<FolderParam> kRootCases{
+const std::vector<FolderParam> ROOT_CASES{
     {
         "Missing",
         "rootfs",
@@ -177,7 +177,7 @@ const std::vector<FolderParam> kRootCases{
 };
 
 //* Обычные файлы и каталоги
-const std::vector<FolderParam> kRegularCases{
+const std::vector<FolderParam> REGULAR_CASES{
     {
         "EmptyRoot",
         "rootfs",
@@ -219,7 +219,7 @@ const std::vector<FolderParam> kRegularCases{
 };
 
 //* Символьные ссылки: в вывод не попадают
-const std::vector<FolderParam> kSymlinkCases{
+const std::vector<FolderParam> SYMLINK_CASES{
     {
         "ToFile",
         "rootfs",
@@ -293,7 +293,7 @@ const std::vector<FolderParam> kSymlinkCases{
 };
 
 //* Права. Файлы, созданные в build, лежат в закрытых каталогах и в вывод попасть не должны
-const std::vector<FolderParam> kPermissionCases{
+const std::vector<FolderParam> PERMISSION_CASES{
     {
         "RootClosed",
         "rootfs",
@@ -399,7 +399,7 @@ const std::vector<FolderParam> kPermissionCases{
 };
 
 //* Необычные имена и типы файлов
-const std::vector<FolderParam> kSpecialCases{
+const std::vector<FolderParam> SPECIAL_CASES{
     {
         "UnusualNames",
         ".rootfs",
@@ -464,8 +464,8 @@ const std::vector<FolderParam> kSpecialCases{
     }
 };
 
-INSTANTIATE_TEST_SUITE_P(Root,        ListFilesTest, ::testing::ValuesIn(kRootCases),       case_name);
-INSTANTIATE_TEST_SUITE_P(Regular,     ListFilesTest, ::testing::ValuesIn(kRegularCases),    case_name);
-INSTANTIATE_TEST_SUITE_P(Symlinks,    ListFilesTest, ::testing::ValuesIn(kSymlinkCases),    case_name);
-INSTANTIATE_TEST_SUITE_P(Permissions, ListFilesTest, ::testing::ValuesIn(kPermissionCases), case_name);
-INSTANTIATE_TEST_SUITE_P(Special,     ListFilesTest, ::testing::ValuesIn(kSpecialCases),    case_name);
+INSTANTIATE_TEST_SUITE_P(Root,        ListFilesTest, ::testing::ValuesIn(ROOT_CASES),       case_name);
+INSTANTIATE_TEST_SUITE_P(Regular,     ListFilesTest, ::testing::ValuesIn(REGULAR_CASES),    case_name);
+INSTANTIATE_TEST_SUITE_P(Symlinks,    ListFilesTest, ::testing::ValuesIn(SYMLINK_CASES),    case_name);
+INSTANTIATE_TEST_SUITE_P(Permissions, ListFilesTest, ::testing::ValuesIn(PERMISSION_CASES), case_name);
+INSTANTIATE_TEST_SUITE_P(Special,     ListFilesTest, ::testing::ValuesIn(SPECIAL_CASES),    case_name);
