@@ -17,7 +17,7 @@ namespace otsos::walk {
     using Errors = std::vector<WalkError>;
     using Files  = std::vector<std::filesystem::path>;
 
-    struct WalkResult 
+    struct WalkResult
     {
         Files  files;
         Errors errors;

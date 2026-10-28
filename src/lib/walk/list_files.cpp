@@ -9,7 +9,7 @@ namespace {
     namespace fs = std::filesystem;
 
     bool handle_error(const fs::path& path, const std::error_code& ec, otsos::walk::Errors& errors)
-    {   
+    {
         if(!ec) return false;
 
         errors.emplace_back(otsos::walk::WalkError(path, ec));
@@ -25,7 +25,7 @@ namespace otsos::walk {
 
         //* Проверка !ec, чтобы отловить ошибку в exists на
         //* 51 сточке
-        if(!fs::exists(path_to_root, ec) && !ec) [[unlikely]]
+        if(!fs::exists(path_to_root, ec) && !ec)
         {
             ec = std::make_error_code(std::errc::no_such_file_or_directory);
             handle_error(path_to_root, ec, errors);
@@ -33,7 +33,7 @@ namespace otsos::walk {
         }
         //* Такая странная проверка чтобы выйти и не зетереть ec,
         //* если ошибка была в if выше
-        else if(!ec && !fs::is_directory(path_to_root, ec) && !ec) [[unlikely]]
+        else if(!ec && !fs::is_directory(path_to_root, ec) && !ec)
         {
             ec = std::make_error_code(std::errc::not_a_directory);
             handle_error(path_to_root, ec, errors);
@@ -63,7 +63,7 @@ namespace otsos::walk {
                 continue;
 
             for(; it != end; it.increment(ec))
-            {   
+            {
                 if(it->is_symlink(ec))
                     continue;
                 else if(handle_error(it->path(), ec, errors))
@@ -75,7 +75,7 @@ namespace otsos::walk {
                     continue;
                 }
                 else if(handle_error(it->path(), ec, errors))
-                    continue;                
+                    continue;
 
                 if(it->is_regular_file(ec))
                 {

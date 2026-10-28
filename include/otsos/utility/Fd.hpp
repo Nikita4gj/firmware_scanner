@@ -1,27 +1,41 @@
 #pragma once
 
 namespace otsos::utility {
-	class Fd
-	{
-		public:
-			Fd           ()       noexcept;
-			explicit Fd  (int fd) noexcept;
+    //* Владеет файловым дескриптором и закрывает его в деструкторе. Пустой Fd хранит -1
+    class Fd
+    {
+        public:
+            //* Создание и копирование
 
-			Fd           (const Fd&) = delete;
-			Fd& operator=(const Fd&) = delete;
+            Fd           ()       noexcept;
+            explicit Fd  (int fd) noexcept;
 
-			Fd           (Fd&& other) noexcept;
-			Fd& operator=(Fd&& other) noexcept;
+            Fd           (const Fd&) = delete;
+            Fd& operator=(const Fd&) = delete;
 
-			~Fd          ();
+            Fd           (Fd&& other) noexcept;
+            Fd& operator=(Fd&& other) noexcept;
 
-			int  get()     const noexcept;
-			int  release() noexcept;
-			void close()   noexcept;
+            ~Fd          ();
 
-			explicit operator bool() const noexcept;
+            //* Доступ
 
-		private:
-			int fd_;
-	};
+            [[nodiscard]] int get() const noexcept;
+
+            explicit operator bool() const noexcept;
+
+            //* Методы
+
+            //* Отдаёт дескриптор, не закрывая его. Fd после этого пустой
+            int release() noexcept;
+
+            //* Закрывает дескриптор, у пустого Fd ничего не делает. assert ловит EBADF:
+            //* номер уже закрыт кем-то другим, то есть владение где-то нарушено
+            void close() noexcept;
+
+        private:
+            //* Поля
+
+            int fd_;
+    };
 }

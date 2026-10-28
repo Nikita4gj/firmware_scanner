@@ -8,7 +8,7 @@ int main(int argc, char** argv)
     std::ios::sync_with_stdio(false);
 
     std::cout << "Hello from cli\n";
-    std::cout << "Version: " << otsos::version() << "\n"; 
+    std::cout << "Version: " << otsos::version() << "\n";
     std::cout << "Argv: \n";
     for(int i = 0; i < argc; ++i)
         std::cout << argv[i] << "\n";

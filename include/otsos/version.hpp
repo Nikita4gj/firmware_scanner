@@ -6,4 +6,4 @@ namespace otsos {
 
 std::string_view version() noexcept;
 
-} 
+}
