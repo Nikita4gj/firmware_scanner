@@ -15,6 +15,7 @@ namespace otsos::test {
     void create_fifo       (const std::filesystem::path& path_to_fifo);
     void create_socket_file(const std::filesystem::path& path_to_socket);
     void create_file       (const std::filesystem::path& path_to_file, std::span<const std::byte> content = {});
+    void create_copy       (const std::filesystem::path& from, const std::filesystem::path& to);
 
     //* Временный каталог <TMPDIR или /tmp>/otsos_<tag>-XXXXXX, живёт столько же, сколько объект.
     //* Не удалось создать: ADD_FAILURE и пустой path(), проверка через ASSERT на стороне теста.
@@ -22,8 +23,9 @@ namespace otsos::test {
     class TempDir
     {
         public:
+            //* Создание и копирование
+
             explicit TempDir(std::string_view tag);
-            ~TempDir();
 
             TempDir           (const TempDir&) = delete;
             TempDir& operator=(const TempDir&) = delete;
@@ -31,9 +33,15 @@ namespace otsos::test {
             TempDir           (TempDir&&)      = delete;
             TempDir& operator=(TempDir&&)      = delete;
 
-            const std::filesystem::path& path() const noexcept;
+            ~TempDir();
+
+            //* Доступ
+
+            [[nodiscard]] const std::filesystem::path& path() const noexcept;
 
         private:
+            //* Поля
+
             const std::filesystem::path path_;
     };
 
@@ -41,13 +49,21 @@ namespace otsos::test {
     class TempDirTest : public ::testing::Test
     {
         protected:
-            std::filesystem::path path_to_root;
+            //* Создание и копирование
 
             TempDirTest();
 
+            //* Методы
+
             void SetUp() override;
 
+            //* Поля
+
+            std::filesystem::path path_to_root;
+
         private:
+            //* Поля
+
             TempDir temp_dir_;
     };
 
@@ -57,12 +73,16 @@ namespace otsos::test {
     class TempDirPermsTest : public TempDirTest
     {
         protected:
-            void SetUp() override;
+            //* Методы
+
+            void SetUp()    override;
             void TearDown() override;
 
             void set_perms(const std::filesystem::path& path, std::filesystem::perms perms);
 
         private:
+            //* Поля
+
             std::vector<std::filesystem::path> changed_perms_;
     };
 }

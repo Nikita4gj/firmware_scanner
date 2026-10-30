@@ -27,7 +27,7 @@ namespace {
         std::error_code ec;
         fs::path root = fs::temp_directory_path(ec);
 
-        if(ec) [[unlikely]]
+        if(ec)
         {
             ADD_FAILURE() << "Не найден каталог для временных файлов (TMPDIR или /tmp): " << ec.message();
             return {};
@@ -107,13 +107,16 @@ namespace otsos::test {
         return path_;
     }
 
-    TempDirTest::TempDirTest() : temp_dir_{current_test_tag()} {}
+    //* path_to_root присваивается в теле конструктора, а не в списке инициализации:
+    //* поле объявлено раньше temp_dir_, и в списке temp_dir_ был бы ещё не создан.
+    TempDirTest::TempDirTest() : temp_dir_{current_test_tag()}
+    {
+        path_to_root = temp_dir_.path();
+    }
 
     void TempDirTest::SetUp()
     {
-        ASSERT_FALSE(temp_dir_.path().empty()) << "Временный каталог не создан, причина выше";
-
-        path_to_root = temp_dir_.path();
+        ASSERT_FALSE(path_to_root.empty()) << "Временный каталог не создан, причина выше";
     }
 
     void TempDirPermsTest::SetUp()
@@ -153,15 +156,20 @@ namespace otsos::test {
 
     void create_dir(const fs::path& path_to_dir)
     {
-        if(fs::exists(path_to_dir)) return;
+        std::error_code ec;
 
-        fs::create_directories(path_to_dir);
-        ASSERT_TRUE(fs::exists(path_to_dir));
+        if(fs::exists(path_to_dir, ec))
+            return;
+
+        ASSERT_FALSE(ec) << "Не удалось проверить каталог " << path_to_dir << ": " << ec.message();
+
+        fs::create_directories(path_to_dir, ec);
+        ASSERT_FALSE(ec) << "Не удалось создать каталог " << path_to_dir << ": " << ec.message();
     }
 
     void create_fifo(const fs::path& path_to_fifo)
     {
-        const mode_t fifo_mode = 0600;
+        constexpr mode_t fifo_mode = 0600;
 
         const int res = ::mkfifo(path_to_fifo.c_str(), fifo_mode);
         const int err = errno;
@@ -174,7 +182,7 @@ namespace otsos::test {
     //* то же, что остаётся после bind и close. Прав root не нужно (man 2 mknod)
     void create_socket_file(const fs::path& path_to_socket)
     {
-        const mode_t socket_mode = 0600;
+        constexpr mode_t socket_mode = 0600;
 
         const int res = ::mknod(path_to_socket.c_str(), S_IFSOCK | socket_mode, 0);
         const int err = errno;
@@ -188,7 +196,7 @@ namespace otsos::test {
         ASSERT_NO_FATAL_FAILURE(create_dir(path_to_file.parent_path()));
 
         std::ofstream file(path_to_file, std::ios::binary | std::ios::trunc);
-        ASSERT_TRUE(file.is_open());
+        ASSERT_TRUE(file.is_open()) << "Не удалось открыть на запись " << path_to_file;
 
         if(!content.empty())
         {
@@ -198,6 +206,22 @@ namespace otsos::test {
 
         //* До close данные могут лежать в буфере потока: ошибка записи видна только после сброса
         file.close();
-        ASSERT_TRUE(file.good());
+        ASSERT_TRUE(file.good()) << "Не удалось записать " << path_to_file;
+    }
+
+    void create_copy(const fs::path& from, const fs::path& to)
+    {
+        std::error_code ec;
+
+        const bool from_exists = fs::exists(from, ec);
+        ASSERT_FALSE(ec) << "Не удалось проверить " << from << ": " << ec.message();
+        ASSERT_TRUE(from_exists) << "Нет исходного файла " << from;
+
+        const bool dir_exists = fs::exists(to.parent_path(), ec);
+        ASSERT_FALSE(ec) << "Не удалось проверить " << to.parent_path() << ": " << ec.message();
+        ASSERT_TRUE(dir_exists) << "Нет каталога " << to.parent_path();
+
+        fs::copy_file(from, to, fs::copy_options::overwrite_existing, ec);
+        ASSERT_FALSE(ec) << "Не удалось скопировать " << from << " в " << to << ": " << ec.message();
     }
 }
