@@ -20,10 +20,12 @@ endif()
 FetchContent_MakeAvailable(lief)
 unset(CMAKE_MESSAGE_LOG_LEVEL)
 
-add_library(otsos_core STATIC 
+add_library(otsos_core STATIC
     version.cpp
     lib/walk/list_files.cpp
     lib/utility/Fd.cpp
+    lib/utility/file.cpp
+    lib/utility/FileErrors.cpp
     lib/elf/ElfFile.cpp
     lib/report/report_path.cpp
     )

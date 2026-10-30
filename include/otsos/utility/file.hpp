@@ -1,0 +1,29 @@
+#pragma once
+
+#include <otsos/utility/Fd.hpp>
+
+#include <sys/types.h>
+#include <sys/stat.h>
+
+#include <system_error>
+#include <filesystem>
+#include <cstdint>
+#include <cstddef>
+#include <vector>
+
+//* Обёртки над вызовами POSIX для работы с файлом. Ошибки ОС кладутся в ec в generic_category
+namespace otsos::utility {
+    //* Открывает файл с флагами open(2). При ошибке Fd пустой, errno в ec
+    [[nodiscard]] Fd open_file(const std::filesystem::path& path_to_file, int flags, std::error_code& ec);
+
+    //* struct stat открытого файла по fstat. При ошибке структура обнулена, а в ec
+    //* bad_file_descriptor для пустого Fd или errno от fstat
+    [[nodiscard]] struct stat get_file_stat(const Fd& fd, std::error_code& ec);
+
+    //* Читает nbytes байт с позиции pos файла в file_buf, начиная с индекса pos.
+    //* Всегда возвращает позицию после прочитанного, в том числе при ошибке. Если ничего не прочитано, это pos.
+    //* Ошибки в ec: bad_file_descriptor для пустого Fd; invalid_argument при pos < 0;
+    //* buffer_too_small, если pos + nbytes не помещается в file_buf; file_too_short, если файл
+    //* кончился раньше; errno от pread в generic_category
+    [[nodiscard]] off_t read_from_file(const Fd& fd, std::vector<uint8_t>& file_buf, off_t pos, size_t nbytes, std::error_code& ec);
+}
