@@ -27,6 +27,7 @@ add_library(otsos_core STATIC
     lib/utility/file.cpp
     lib/utility/FileErrors.cpp
     lib/elf/ElfFile.cpp
+    lib/elf/ElfErrors.cpp
     lib/report/report_path.cpp
     )
 add_library(otsos::core ALIAS otsos_core)
