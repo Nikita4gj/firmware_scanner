@@ -1,0 +1,7 @@
+FIXTURE_1.0 {
+    global: fixture_add; fixture_global_counter;
+    local: *;
+};
+FIXTURE_2.0 {
+    global: fixture_int_mult; fixture_int_divide; fixture_name_length;
+} FIXTURE_1.0;
