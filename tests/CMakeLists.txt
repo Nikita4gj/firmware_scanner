@@ -14,6 +14,7 @@ add_executable(unit_tests
     utility_tests/FileErrors_tests.cpp
     helpers/test_dir.cpp
     elf_tests/ElfFile_tests.cpp
+    elf_tests/ElfErrors_tests.cpp
     report_tests/report_path_tests.cpp
 )
 
