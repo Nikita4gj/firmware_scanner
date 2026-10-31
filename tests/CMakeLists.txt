@@ -6,16 +6,18 @@ FetchContent_Declare(googletest
     SYSTEM)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(unit_tests 
+add_executable(unit_tests
     version_test.cpp
     walk_tests/list_files_tests.cpp
     utility_tests/Fd_tests.cpp
+    utility_tests/file_tests.cpp
+    utility_tests/FileErrors_tests.cpp
     helpers/test_dir.cpp
     elf_tests/ElfFile_tests.cpp
     report_tests/report_path_tests.cpp
-    )
+)
 
-target_link_libraries(unit_tests PRIVATE GTest::gtest_main otsos::core)
+target_link_libraries(unit_tests PRIVATE GTest::gtest_main GTest::gmock otsos::core)
 
 target_include_directories(unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 
