@@ -1,7 +1,9 @@
 #include <otsos/walk/list_files.hpp>
+#include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
 #include <otsos/walk/Walk.hpp>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <unistd.h>
@@ -20,112 +22,106 @@ namespace {
 
     using namespace otsos::test;
 
-    using enum std::errc;
-}
+    using std::errc;
 
-struct LockedDir
-{
-    fs::path  path;                                 //* Директория, относительно base
-    fs::perms perms = fs::perms::none;              //* Права, которые ей выставить
-};
-
-struct FolderParam
-{
-    std::string_view test_name;                     //* Имя теста
-
-    fs::path path_to_root;                          //* Путь к корню, относительно base
-    std::vector<LockedDir> locked_dirs;             //* Директории, которые надо закрыть, относительно base
-
-    void (*build)(const FolderParam* const self);   //* Функция, которая строит корень и особые объекты случая.
-                                                    //* locked_dirs и expected_files фикстура создаёт после неё
-
-    otsos::walk::Files  expected_files;             //* Ожидаемый вывод файлов
-    otsos::walk::Errors expected_errors;            //* Ожидаемые ошибки
-
-    void SetUpFolderParams(const fs::path& base)
+    struct LockedDir
     {
-        auto base_add = [&base](fs::path& path){ path = base / path; };
+        fs::path  path;                                 //* Директория, относительно base
+        fs::perms perms = fs::perms::none;              //* Права, которые ей выставить
+    };
 
-        base_add(path_to_root);
-
-        //* Вложенные каталоги закрываются раньше родителя: в закрытый родитель уже не войти
-        std::ranges::sort(locked_dirs, [](const auto& l, const auto& r)
-                          { return std::greater()(l.string().size(), r.string().size()); },
-                          &LockedDir::path);
-        std::ranges::sort(expected_files);
-        std::ranges::sort(expected_errors, {}, &otsos::walk::WalkError::path);
-
-        std::ranges::for_each(locked_dirs,     base_add, &LockedDir::path);
-        std::ranges::for_each(expected_files,  base_add);
-        std::ranges::for_each(expected_errors, base_add, &otsos::walk::WalkError::path);
-
-        ASSERT_NO_FATAL_FAILURE(build(this));
-
-        //* Общая часть всех случаев. Идёт после build, потому что build может сделать
-        //* корень ссылкой, а create_file создал бы его обычным каталогом
-        ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, create_dir, &LockedDir::path));
-        ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(expected_files, [](const fs::path& path) { create_file(path); }));
-    }
-};
-
-void PrintTo(const FolderParam& param, std::ostream* os)
-{
-    *os << "{ path: " << param.path_to_root
-        << ", test_name: " << param.test_name << " }";
-}
-
-//* gtest ищет PrintTo через ADL, поэтому она лежит в namespace самого типа
-namespace otsos::walk {
-    void PrintTo(const WalkError& error, std::ostream* os)
+    struct FolderParam
     {
-        *os << "{ path: " << error.path << ", error: " << error.ec.message() << " }";
-    }
-}
+        std::string_view test_name;                     //* Имя теста
 
-namespace {
+        fs::path path_to_root;                          //* Путь к корню, относительно base
+        std::vector<LockedDir> locked_dirs;             //* Директории, которые надо закрыть, относительно base
+
+        void (*build)(const FolderParam* const self);   //* Функция, которая строит корень и особые объекты случая.
+                                                        //* locked_dirs и expected_files фикстура создаёт после неё
+
+        otsos::walk::Files  expected_files;             //* Ожидаемый вывод файлов
+        otsos::walk::Errors expected_errors;            //* Ожидаемые ошибки
+
+        void set_up(const fs::path& base)
+        {
+            auto base_add = [&base](fs::path& path){ path = base / path; };
+
+            base_add(path_to_root);
+
+            //* Вложенные каталоги закрываются раньше родителя: в закрытый родитель уже не войти
+            std::ranges::sort(locked_dirs, [](const auto& l, const auto& r)
+                              { return std::greater()(l.string().size(), r.string().size()); },
+                              &LockedDir::path);
+            std::ranges::sort(expected_files);
+            std::ranges::sort(expected_errors, {}, &otsos::walk::WalkError::path);
+
+            std::ranges::for_each(locked_dirs,     base_add, &LockedDir::path);
+            std::ranges::for_each(expected_files,  base_add);
+            std::ranges::for_each(expected_errors, base_add, &otsos::walk::WalkError::path);
+
+            ASSERT_NO_FATAL_FAILURE(build(this));
+
+            //* Общая часть всех случаев. Идёт после build, потому что build может сделать
+            //* корень ссылкой, а create_file создал бы его обычным каталогом
+            ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, create_dir, &LockedDir::path));
+            ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(expected_files, [](const fs::path& path) { create_file(path); }));
+        }
+    };
+
+    void PrintTo(const FolderParam& param, std::ostream* os)
+    {
+        *os << "{ path: " << param.path_to_root
+            << ", test_name: " << param.test_name << " }";
+    }
+
     std::string case_name(const ::testing::TestParamInfo<FolderParam>& info)
     {
         return std::string(info.param.test_name);
     }
+
+    class ListFilesTest : public TempDirPermsTest, public ::testing::WithParamInterface<FolderParam>
+    {
+        protected:
+            //* Методы
+
+            void SetUp() override
+            {
+                TempDirPermsTest::SetUp();
+
+                if(HasFatalFailure())
+                    return;
+
+                if(!folder_params_.locked_dirs.empty() && ::geteuid() == 0)
+                    GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE)";
+
+                ASSERT_NO_FATAL_FAILURE(folder_params_.set_up(path_to_root));
+
+                for(const auto& dir : folder_params_.locked_dirs)
+                    ASSERT_NO_FATAL_FAILURE(set_perms(dir.path, dir.perms));
+
+                //* Дальше path_to_root — корень обхода внутри временного каталога
+                path_to_root = folder_params_.path_to_root;
+            }
+
+            void check_output(const otsos::walk::WalkResult& res)
+            {
+                EXPECT_THAT(res.files,  ::testing::ElementsAreArray(folder_params_.expected_files));
+                EXPECT_THAT(res.errors, ::testing::ElementsAreArray(folder_params_.expected_errors));
+            }
+
+        private:
+            //* Поля
+
+            FolderParam folder_params_ = GetParam();
+    };
 }
-
-class ListFilesTest : public TempDirPermsTest, public ::testing::WithParamInterface<FolderParam>
-{
-    protected:
-        void SetUp() override
-        {
-            TempDirPermsTest::SetUp();
-
-            if(HasFatalFailure())
-                return;
-
-            if(!folder_params_.locked_dirs.empty() && ::geteuid() == 0)
-                GTEST_SKIP() << "Запущено от root: root обходит проверку прав (CAP_DAC_OVERRIDE)";
-
-            ASSERT_NO_FATAL_FAILURE(folder_params_.SetUpFolderParams(path_to_root));
-
-            for(const auto& dir : folder_params_.locked_dirs)
-                ASSERT_NO_FATAL_FAILURE(set_perms(dir.path, dir.perms));
-
-            //* Дальше path_to_root — корень обхода внутри временного каталога
-            path_to_root = folder_params_.path_to_root;
-        }
-
-        void CheckOutput(const otsos::walk::WalkResult& res)
-        {
-            EXPECT_EQ(res.files,  folder_params_.expected_files);
-            EXPECT_EQ(res.errors, folder_params_.expected_errors);
-        }
-
-    private:
-        FolderParam folder_params_ = GetParam();
-};
 
 TEST_P(ListFilesTest, MatchesExpected)
 {
     const auto res = otsos::walk::list_files(path_to_root);
 
-    CheckOutput(res);
+    check_output(res);
 }
 
 //* Корень обхода
@@ -136,7 +132,7 @@ const std::vector<FolderParam> ROOT_CASES{
         {},
         +[](const FolderParam* const) {},
         {},
-        { {"rootfs", std::make_error_code(no_such_file_or_directory)} }
+        { {"rootfs", std::make_error_code(errc::no_such_file_or_directory)} }
     },
     {
         "IsFile",
@@ -147,7 +143,7 @@ const std::vector<FolderParam> ROOT_CASES{
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root));
         },
         {},
-        { {"rootfs", std::make_error_code(not_a_directory)} }
+        { {"rootfs", std::make_error_code(errc::not_a_directory)} }
     },
     {
         "TrailingSlash",
@@ -304,7 +300,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "bin/busybox"));
         },
         {},
-        { {"rootfs", std::make_error_code(permission_denied)} }
+        { {"rootfs", std::make_error_code(errc::permission_denied)} }
     },
     {
         "SubdirClosed",
@@ -316,7 +312,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "root/.ash_history"));
         },
         {"rootfs/etc/banner"},
-        { {"rootfs/root", std::make_error_code(permission_denied)} }
+        { {"rootfs/root", std::make_error_code(errc::permission_denied)} }
     },
     {
         "NestedClosed",
@@ -324,26 +320,22 @@ const std::vector<FolderParam> PERMISSION_CASES{
         {{"rootfs/etc/ssl"}, {"rootfs/etc/ssl/private"}},
         +[](const FolderParam* const self)
         {
-            ASSERT_TRUE(self->locked_dirs.size() > 1);
+            ASSERT_GT(self->locked_dirs.size(), 1u) << "Случаю нужны хотя бы два закрытых каталога";
 
-            bool cond = false;
+            bool has_nested = false;
 
             for(const auto& dir : self->locked_dirs)
-            {
                 for(const auto& pref : self->locked_dirs)
-                {
-                    cond |= check_pref(dir.path, pref.path);
-                }
-            }
+                    has_nested |= check_pref(dir.path, pref.path);
 
-            ASSERT_TRUE(cond);
+            ASSERT_TRUE(has_nested) << "Среди закрытых каталогов нет вложенных друг в друга";
 
             ASSERT_NO_FATAL_FAILURE(create_dir(self->path_to_root));
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "etc/ssl/openssl.cnf"));
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "etc/ssl/private/server.key"));
         },
         {"rootfs/etc/banner"},
-        { {"rootfs/etc/ssl", std::make_error_code(permission_denied)} }
+        { {"rootfs/etc/ssl", std::make_error_code(errc::permission_denied)} }
     },
     {
         "RootReadOnly",
@@ -360,8 +352,8 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "usr/bin/opkg"));
         },
         {"rootfs/init", "rootfs/linuxrc"},
-        { {"rootfs/lib", std::make_error_code(permission_denied)},
-          {"rootfs/usr", std::make_error_code(permission_denied)} }
+        { {"rootfs/lib", std::make_error_code(errc::permission_denied)},
+          {"rootfs/usr", std::make_error_code(errc::permission_denied)} }
     },
     {
         "SubdirReadOnly",
@@ -378,7 +370,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "www/cgi-bin/luci"));
         },
         {"rootfs/etc/banner", "rootfs/www/index.html"},
-        { {"rootfs/www/cgi-bin", std::make_error_code(permission_denied)} }
+        { {"rootfs/www/cgi-bin", std::make_error_code(errc::permission_denied)} }
     },
     {
         "SubdirSearchOnly",
@@ -394,7 +386,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "sbin/dropbear"));
         },
         {"rootfs/etc/banner"},
-        { {"rootfs/sbin", std::make_error_code(permission_denied)} }
+        { {"rootfs/sbin", std::make_error_code(errc::permission_denied)} }
     }
 };
 
@@ -424,7 +416,7 @@ const std::vector<FolderParam> SPECIAL_CASES{
 
             ASSERT_NO_FATAL_FAILURE(create_socket_file(socket_path));
 
-            ASSERT_TRUE(fs::is_socket(socket_path));
+            ASSERT_TRUE(fs::is_socket(socket_path)) << socket_path << " не сокет";
         },
         {"rootfs/etc/inittab"},
         {}
@@ -457,7 +449,7 @@ const std::vector<FolderParam> SPECIAL_CASES{
             ASSERT_NO_FATAL_FAILURE(create_dir(init.parent_path()));
 
             ASSERT_NO_THROW(fs::create_hard_link(busybox, init));
-            ASSERT_TRUE(fs::equivalent(busybox, init));
+            ASSERT_TRUE(fs::equivalent(busybox, init)) << init << " не жёсткая ссылка на " << busybox;
         },
         {"rootfs/bin/busybox", "rootfs/sbin/init"},
         {}

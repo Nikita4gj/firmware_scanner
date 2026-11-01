@@ -13,3 +13,10 @@ namespace otsos::elf {
             << ", version: " << ::testing::PrintToString(symbol.version_name) << " }";
     }
 }
+
+namespace otsos::walk {
+    void PrintTo(const WalkError& error, std::ostream* os)
+    {
+        *os << "{ path: " << error.path << ", error: " << error.ec.message() << " }";
+    }
+}

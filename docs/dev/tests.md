@@ -6,7 +6,7 @@
 
 Тесты одного файла `src/lib/<модуль>/<файл>.cpp` лежат в `tests/<модуль>_tests/<файл>_tests.cpp`. Например, `src/lib/report/report_path.cpp` проверяется в `tests/report_tests/report_path_tests.cpp`. Новый файл тестов нужно добавить в `add_executable(unit_tests ...)` в `tests/CMakeLists.txt`.
 
-Общие функции и фикстуры лежат в `tests/helpers/test_dir.hpp`.
+Общие функции и фикстуры лежат в `tests/helpers/test_dir.hpp`. `PrintTo` для наших типов (`ElfFile::Symbol`, `WalkError`) лежит в `tests/helpers/printers.hpp`. Его подключает каждый файл тестов, где такие значения сравниваются, иначе при падении gtest напечатает байты.
 
 ## Запуск
 
@@ -24,6 +24,7 @@ unshare -r build/default/bin/Debug/unit_tests                     # как по�
 | Что | Зачем |
 |---|---|
 | `create_file(path, bytes)` | файл с переданными байтами, родительские каталоги создаются; без `bytes` файл пустой |
+| `create_copy(from, to)` | копия готового файла, например тестовой `.so` из каталога сборки; каталог `to` должен существовать |
 | `create_dir(path)` | каталог вместе с родителями |
 | `create_fifo(path)`, `create_socket_file(path)` | FIFO и файл сокета |
 | `TempDir` | временный каталог `otsos_<tag>-XXXXXX`, живёт столько же, сколько объект |
