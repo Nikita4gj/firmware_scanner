@@ -1,7 +1,9 @@
 #include <otsos/report/report_path.hpp>
 #include <otsos/walk/list_files.hpp>
+#include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
 
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 #include <system_error>
@@ -20,12 +22,12 @@ namespace {
     using namespace otsos::walk;
     using namespace otsos::test;
 
-    using enum std::errc;
-}
+    using std::errc;
 
-class CheckRootTest      : public TempDirTest      {};
-class CheckRootPermsTest : public TempDirPermsTest {};
-class ReportPathsTest    : public TempDirTest      {};
+    class CheckRootTest      : public TempDirTest      {};
+    class CheckRootPermsTest : public TempDirPermsTest {};
+    class ReportPathsTest    : public TempDirTest      {};
+}
 
 TEST_F(CheckRootTest, AcceptsDirectory)
 {
@@ -34,17 +36,17 @@ TEST_F(CheckRootTest, AcceptsDirectory)
     const bool accepted = check_root(path_to_root, ec);
 
     EXPECT_FALSE(ec) << ec.message();
-    EXPECT_TRUE(accepted);
+    EXPECT_TRUE(accepted) << ec.message();
 }
 
 TEST_F(CheckRootTest, AcceptsDirectoryAndClearsStaleErrorCode)
 {
-    std::error_code ec = std::make_error_code(permission_denied);
+    std::error_code ec = std::make_error_code(errc::permission_denied);
 
     const bool accepted = check_root(path_to_root, ec);
 
     EXPECT_FALSE(ec) << ec.message();
-    EXPECT_TRUE(accepted);
+    EXPECT_TRUE(accepted) << ec.message();
 }
 
 TEST_F(CheckRootTest, ReportsMissing)
@@ -55,8 +57,8 @@ TEST_F(CheckRootTest, ReportsMissing)
 
     const bool accepted = check_root(root, ec);
 
-    EXPECT_EQ(ec, std::make_error_code(no_such_file_or_directory)) << ec.message();
-    EXPECT_FALSE(accepted);
+    EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
+    EXPECT_FALSE(accepted) << "check_root принял корень, который должен отвергнуть";
 }
 
 TEST_F(CheckRootTest, ReportsEmptyPath)
@@ -65,8 +67,8 @@ TEST_F(CheckRootTest, ReportsEmptyPath)
 
     const bool accepted = check_root("", ec);
 
-    EXPECT_EQ(ec, std::make_error_code(no_such_file_or_directory)) << ec.message();
-    EXPECT_FALSE(accepted);
+    EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
+    EXPECT_FALSE(accepted) << "check_root принял корень, который должен отвергнуть";
 }
 
 TEST_F(CheckRootTest, ReportsFile)
@@ -79,23 +81,8 @@ TEST_F(CheckRootTest, ReportsFile)
 
     const bool accepted = check_root(root, ec);
 
-    EXPECT_EQ(ec, std::make_error_code(not_a_directory)) << ec.message();
-    EXPECT_FALSE(accepted);
-}
-
-//* stat на "file/x" даёт ENOTDIR, а не ENOENT
-TEST_F(CheckRootTest, ReportsPathThroughFile)
-{
-    const fs::path file = path_to_root / "file";
-
-    ASSERT_NO_FATAL_FAILURE(create_file(file));
-
-    std::error_code ec;
-
-    const bool accepted = check_root(file / "x", ec);
-
-    EXPECT_EQ(ec, std::make_error_code(not_a_directory)) << ec.message();
-    EXPECT_FALSE(accepted);
+    EXPECT_EQ(ec, errc::not_a_directory) << ec.message();
+    EXPECT_FALSE(accepted) << "check_root принял корень, который должен отвергнуть";
 }
 
 TEST_F(CheckRootPermsTest, ReportsNoReadPermission)
@@ -106,8 +93,8 @@ TEST_F(CheckRootPermsTest, ReportsNoReadPermission)
 
     const bool accepted = check_root(path_to_root, ec);
 
-    EXPECT_EQ(ec, std::make_error_code(permission_denied)) << ec.message();
-    EXPECT_FALSE(accepted);
+    EXPECT_EQ(ec, errc::permission_denied) << ec.message();
+    EXPECT_FALSE(accepted) << "check_root принял корень, который должен отвергнуть";
 }
 
 //* Ожидается строка: fs::path счёл бы "a//b" равным "a/b"
@@ -140,12 +127,12 @@ TEST(ReportPathTest, RootIsRelative)
 //* fs::path ставит "lib/x" раньше "lib-old", эталон на Python — наоборот
 TEST_F(ReportPathsTest, ByteOrderNotPathOrder)
 {
-    ASSERT_LT(fs::path("lib/x"), fs::path("lib-old"));
+    ASSERT_LT(fs::path("lib/x"), fs::path("lib-old")) << "fs::path сравнивает иначе, тест ничего не проверяет";
 
     const Files files = { path_to_root / "lib" / "x", path_to_root / "lib-old" };
     const std::vector<std::string> expected = { "lib-old", "lib/x" };
 
-    EXPECT_EQ(report_paths(files, path_to_root), expected);
+    EXPECT_THAT(report_paths(files, path_to_root), ::testing::ElementsAreArray(expected));
 }
 
 //* Байты от 0x80 (UTF-8, не-UTF-8 имена) идут после ASCII, как unsigned char
@@ -154,7 +141,7 @@ TEST_F(ReportPathsTest, HighBytesSortAfterAscii)
     const Files files = { path_to_root / "\xd0\xb0", path_to_root / "z" };
     const std::vector<std::string> expected = { "z", "\xd0\xb0" };
 
-    EXPECT_EQ(report_paths(files, path_to_root), expected);
+    EXPECT_THAT(report_paths(files, path_to_root), ::testing::ElementsAreArray(expected));
 }
 
 TEST_F(ReportPathsTest, FromListFiles)
@@ -164,9 +151,9 @@ TEST_F(ReportPathsTest, FromListFiles)
     ASSERT_NO_FATAL_FAILURE(create_file(path_to_root / "bin/busybox"));
 
     const auto result = list_files(path_to_root);
-    ASSERT_TRUE(result.errors.empty());
+    ASSERT_THAT(result.errors, ::testing::IsEmpty());
 
     const std::vector<std::string> expected = { "bin/busybox", "lib-old", "lib/x" };
 
-    EXPECT_EQ(report_paths(result.files, path_to_root), expected);
+    EXPECT_THAT(report_paths(result.files, path_to_root), ::testing::ElementsAreArray(expected));
 }

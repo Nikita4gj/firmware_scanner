@@ -1207,7 +1207,7 @@ TEST(Version, IsNotEmpty)                      // TEST(группа, имя)
 
 ```bash
 ./build/default/bin/Debug/unit_tests
-./build/default/bin/Debug/unit_tests --gtest_filter='Version.*'
+./build/default/bin/Debug/unit_tests --gtest_filter='VersionTest.*'
 ```
 
 ### 6.2 ctest
@@ -1569,8 +1569,8 @@ add_test(NAME cli-bad-input
 ### 8.3 Запустить один тест
 
 ```bash
-ctest --preset debug -R 'Version.IsNotEmpty' --output-on-failure
-./build/default/bin/Debug/unit_tests --gtest_filter='Version.IsNotEmpty'
+ctest --preset debug -R 'VersionTest.IsNotEmpty' --output-on-failure
+./build/default/bin/Debug/unit_tests --gtest_filter='VersionTest.IsNotEmpty'
 ```
 
 ### 8.4 Добавить новую библиотеку-цель

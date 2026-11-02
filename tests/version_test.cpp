@@ -1,8 +1,9 @@
-#include <gtest/gtest.h>
-
 #include <otsos/version.hpp>
 
-TEST(Version, IsNotEmpty) 
+#include <gmock/gmock.h>
+#include <gtest/gtest.h>
+
+TEST(VersionTest, IsNotEmpty)
 {
-    EXPECT_FALSE(otsos::version().empty());
+    EXPECT_THAT(otsos::version(), ::testing::Not(::testing::IsEmpty()));
 }
