@@ -12,6 +12,9 @@ project(OTSOS
 set(CMAKE_CXX_EXTENSIONS OFF)
 #* ON — генерируем compile_commands.json в PROJECT_BINARY_DIR
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+#* OFF: модулей C++20 в проекте нет. Иначе CMake 3.28+ сканирует каждый C++20-файл
+#* и добавляет -fmodules-ts, а с этим флагом ccache файл не кеширует
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/bin/$<CONFIG>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib/$<CONFIG>")
