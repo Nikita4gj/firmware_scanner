@@ -21,7 +21,7 @@ wheels = [
 ]
 
 [[package]]
-name = "otsos-ref"
+name = "binoriq-ref"
 version = "0.1.0"
 source = { editable = "." }
 

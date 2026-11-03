@@ -1,16 +1,16 @@
-#include <otsos/utility/FileErrors.hpp>
+#include <binoriq/utility/FileErrors.hpp>
 
 #include <string>
 
 namespace {
-    using otsos::utility::FileErrors;
+    using binoriq::utility::FileErrors;
 
     class FileCategory final : public std::error_category
     {
         public:
             const char* name() const noexcept override
             {
-                return "otsos.file";
+                return "binoriq.file";
             }
 
             std::string message(int err_val) const override
@@ -27,7 +27,7 @@ namespace {
     };
 }
 
-namespace otsos::utility {
+namespace binoriq::utility {
     const std::error_category& file_category() noexcept
     {
         static const FileCategory instance;

@@ -13,14 +13,14 @@ set(LIEF_MACHO    OFF)
 set(LIEF_DEX      OFF)
 set(LIEF_ART      OFF)
 
-if(NOT OTSOS_PRINT_FLAGS)
+if(NOT BINORIQ_PRINT_FLAGS)
     set(CMAKE_MESSAGE_LOG_LEVEL NOTICE)
 endif()
 
 FetchContent_MakeAvailable(lief)
 unset(CMAKE_MESSAGE_LOG_LEVEL)
 
-add_library(otsos_core STATIC
+add_library(binoriq_core STATIC
     version.cpp
     lib/walk/list_files.cpp
     lib/utility/Fd.cpp
@@ -30,16 +30,16 @@ add_library(otsos_core STATIC
     lib/elf/ElfErrors.cpp
     lib/report/report_path.cpp
     )
-add_library(otsos::core ALIAS otsos_core)
+add_library(binoriq::core ALIAS binoriq_core)
 
-otsos_add_warnings(otsos_core)
-otsos_enable_coverage(otsos_core)
+binoriq_add_warnings(binoriq_core)
+binoriq_enable_coverage(binoriq_core)
 
-target_link_libraries(otsos_core PRIVATE LIEF::LIEF)
+target_link_libraries(binoriq_core PRIVATE LIEF::LIEF)
 
-target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_include_directories(binoriq_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
-target_compile_features(otsos_core PUBLIC ${OTSOS_CXX_STANDARD})
+target_compile_features(binoriq_core PUBLIC ${BINORIQ_CXX_STANDARD})
 
-add_executable(otsos_cli cli/main.cpp)
-target_link_libraries(otsos_cli PRIVATE otsos::core)
+add_executable(binoriq_cli cli/main.cpp)
+target_link_libraries(binoriq_cli PRIVATE binoriq::core)

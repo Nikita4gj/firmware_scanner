@@ -3,7 +3,7 @@
 #include <system_error>
 #include <type_traits>
 
-namespace otsos::elf {
+namespace binoriq::elf {
     enum class ElfErrors : int
     {
         file_parse_failed = 1, //* Магия ELF на месте, но LIEF файл не разобрал или он не прошёл проверки
@@ -16,6 +16,6 @@ namespace otsos::elf {
 
 namespace std {
     template<>
-    struct is_error_code_enum<otsos::elf::ElfErrors> : true_type {};
+    struct is_error_code_enum<binoriq::elf::ElfErrors> : true_type {};
 }
 

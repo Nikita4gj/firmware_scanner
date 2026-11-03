@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace otsos::elf {
+namespace binoriq::elf {
     class ElfFile
     {
         private:

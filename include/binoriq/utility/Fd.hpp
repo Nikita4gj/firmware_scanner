@@ -1,6 +1,6 @@
 #pragma once
 
-namespace otsos::utility {
+namespace binoriq::utility {
     //* Владеет файловым дескриптором и закрывает его в деструкторе. Пустой Fd хранит -1
     class Fd
     {

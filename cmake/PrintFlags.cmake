@@ -1,10 +1,10 @@
 include_guard(GLOBAL)
 
-option(OTSOS_PRINT_FLAGS "Печатать конфигурацию сборки при настройке" ON)
+option(BINORIQ_PRINT_FLAGS "Печатать конфигурацию сборки при настройке" ON)
 
 #* Вызывать в конце корневого CMakeLists: функция читает свойства целей,
 #* значит цели к этому моменту должны существовать. Цели передаются аргументами
-function(otsos_print_flags)
+function(binoriq_print_flags)
     if(CMAKE_CONFIGURATION_TYPES)
         set(configs ${CMAKE_CONFIGURATION_TYPES})
     else()
@@ -12,7 +12,7 @@ function(otsos_print_flags)
     endif()
 
     message(STATUS "")
-    message(STATUS "=============== OTSOS: конфигурация сборки ===============")
+    message(STATUS "=============== BINORIQ: конфигурация сборки ===============")
     message(STATUS "Компилятор:       ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
     message(STATUS "Исполняемый файл: ${CMAKE_CXX_COMPILER}")
     message(STATUS "Расширения GNU:   ${CMAKE_CXX_EXTENSIONS}")
@@ -36,25 +36,25 @@ function(otsos_print_flags)
     endforeach()
 
     message(STATUS "--- Опции проекта ---")
-    message(STATUS "  OTSOS_WARNINGS_AS_ERRORS: ${OTSOS_WARNINGS_AS_ERRORS}")
-    message(STATUS "  OTSOS_PRINT_FLAGS:        ${OTSOS_PRINT_FLAGS}")
+    message(STATUS "  BINORIQ_WARNINGS_AS_ERRORS: ${BINORIQ_WARNINGS_AS_ERRORS}")
+    message(STATUS "  BINORIQ_PRINT_FLAGS:        ${BINORIQ_PRINT_FLAGS}")
 
     message(STATUS "--- Покрытие ---")
 
-    if(OTSOS_COVERAGE_SUPPORTED)
-        list(JOIN OTSOS_COVERAGE_COMMAND " " coverage_line)
-        list(JOIN OTSOS_COVERAGE_CLEAN_COMMAND " " clean_line)
+    if(BINORIQ_COVERAGE_SUPPORTED)
+        list(JOIN BINORIQ_COVERAGE_COMMAND " " coverage_line)
+        list(JOIN BINORIQ_COVERAGE_CLEAN_COMMAND " " clean_line)
 
         message(STATUS "  отчёт:          ${coverage_line}")
         message(STATUS "  очистка:        ${clean_line}")
-        message(STATUS "  окружение:      ${OTSOS_COVERAGE_TEST_ENV}")
+        message(STATUS "  окружение:      ${BINORIQ_COVERAGE_TEST_ENV}")
     else()
         message(STATUS "  не поддержано для ${CMAKE_CXX_COMPILER_ID}")
     endif()
 
     foreach(target IN LISTS ARGN)
         if(NOT TARGET ${target})
-            message(WARNING "otsos_print_flags: цели ${target} не существует")
+            message(WARNING "binoriq_print_flags: цели ${target} не существует")
             continue()
         endif()
 

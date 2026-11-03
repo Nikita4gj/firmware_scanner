@@ -1,4 +1,4 @@
-#include <otsos/utility/Fd.hpp>
+#include <binoriq/utility/Fd.hpp>
 
 #include <gtest/gtest.h>
 
@@ -21,7 +21,7 @@ namespace {
 
 TEST(FdTest, DefaultConstructedHoldsNoDescriptor)
 {
-    otsos::utility::Fd fd;
+    binoriq::utility::Fd fd;
 
     EXPECT_EQ(fd.get(), -1);
 }
@@ -31,7 +31,7 @@ TEST(FdTest, ConstructedFromDescriptorHoldsIt)
     int dev_null_fd;
     ASSERT_NO_FATAL_FAILURE(open_dev_null(dev_null_fd));
 
-    otsos::utility::Fd fd(dev_null_fd);
+    binoriq::utility::Fd fd(dev_null_fd);
 
     EXPECT_EQ(fd.get(), dev_null_fd);
 }
@@ -42,7 +42,7 @@ TEST(FdTest, ReleaseReturnsDescriptorAndGivesUpOwnership)
     ASSERT_NO_FATAL_FAILURE(open_dev_null(dev_null_fd));
 
     {
-        otsos::utility::Fd fd(dev_null_fd);
+        binoriq::utility::Fd fd(dev_null_fd);
 
         EXPECT_EQ(fd.release(), dev_null_fd);
         EXPECT_EQ(fd.get(), -1);
@@ -58,7 +58,7 @@ TEST(FdTest, CloseClosesDescriptor)
     int dev_null_fd;
     ASSERT_NO_FATAL_FAILURE(open_dev_null(dev_null_fd));
 
-    otsos::utility::Fd fd(dev_null_fd);
+    binoriq::utility::Fd fd(dev_null_fd);
 
     fd.close();
 
@@ -78,7 +78,7 @@ TEST(FdDeathTest, CloseAssertsOnDoubleClose)
 
     ::close(dev_null_fd);
 
-    EXPECT_DEBUG_DEATH({ otsos::utility::Fd fd(dev_null_fd); fd.close(); }, "");
+    EXPECT_DEBUG_DEATH({ binoriq::utility::Fd fd(dev_null_fd); fd.close(); }, "");
 }
 
 TEST(FdTest, DestructorClosesDescriptor)
@@ -87,7 +87,7 @@ TEST(FdTest, DestructorClosesDescriptor)
     ASSERT_NO_FATAL_FAILURE(open_dev_null(dev_null_fd));
 
     {
-        otsos::utility::Fd fd(dev_null_fd);
+        binoriq::utility::Fd fd(dev_null_fd);
     }
 
     const int res = fcntl(dev_null_fd, F_GETFD);
@@ -102,8 +102,8 @@ TEST(FdTest, MoveConstructorTransfersOwnership)
     int dev_null_fd;
     ASSERT_NO_FATAL_FAILURE(open_dev_null(dev_null_fd));
 
-    otsos::utility::Fd first(dev_null_fd);
-    otsos::utility::Fd second(std::move(first));
+    binoriq::utility::Fd first(dev_null_fd);
+    binoriq::utility::Fd second(std::move(first));
 
     EXPECT_EQ(first.get(), -1);
     EXPECT_EQ(second.get(), dev_null_fd);
@@ -114,8 +114,8 @@ TEST(FdTest, SelfMoveAssignmentKeepsDescriptor)
     int dev_null_fd;
     ASSERT_NO_FATAL_FAILURE(open_dev_null(dev_null_fd));
 
-    otsos::utility::Fd fd(dev_null_fd);
-    otsos::utility::Fd& alias = fd;
+    binoriq::utility::Fd fd(dev_null_fd);
+    binoriq::utility::Fd& alias = fd;
 
     fd = std::move(alias);
 
@@ -131,8 +131,8 @@ TEST(FdTest, MoveAssignmentClosesOldDescriptorAndTakesNew)
     ASSERT_NO_FATAL_FAILURE(open_dev_null(first_dev_null_fd));
     ASSERT_NO_FATAL_FAILURE(open_dev_null(second_dev_null_fd));
 
-    otsos::utility::Fd first (first_dev_null_fd);
-    otsos::utility::Fd second(second_dev_null_fd);
+    binoriq::utility::Fd first (first_dev_null_fd);
+    binoriq::utility::Fd second(second_dev_null_fd);
 
     first = std::move(second);
 

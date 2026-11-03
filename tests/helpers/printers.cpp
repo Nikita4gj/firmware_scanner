@@ -4,7 +4,7 @@
 
 #include <ostream>
 
-namespace otsos::elf {
+namespace binoriq::elf {
     //* PrintToString берёт строку в кавычки и экранирует её: у NO_VERSION первый байт '\0',
     //* и без экранирования он бы молча пропал из вывода
     void PrintTo(const ElfFile::Symbol& symbol, std::ostream* os)
@@ -14,7 +14,7 @@ namespace otsos::elf {
     }
 }
 
-namespace otsos::walk {
+namespace binoriq::walk {
     void PrintTo(const WalkError& error, std::ostream* os)
     {
         *os << "{ path: " << error.path << ", error: " << error.ec.message() << " }";

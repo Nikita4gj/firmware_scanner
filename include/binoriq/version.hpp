@@ -2,7 +2,7 @@
 
 #include <string_view>
 
-namespace otsos {
+namespace binoriq {
 
 std::string_view version() noexcept;
 

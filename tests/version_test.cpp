@@ -1,9 +1,9 @@
-#include <otsos/version.hpp>
+#include <binoriq/version.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
 TEST(VersionTest, IsNotEmpty)
 {
-    EXPECT_THAT(otsos::version(), ::testing::Not(::testing::IsEmpty()));
+    EXPECT_THAT(binoriq::version(), ::testing::Not(::testing::IsEmpty()));
 }

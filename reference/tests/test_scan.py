@@ -6,10 +6,10 @@ import os
 import pytest
 from helpers import create_file, needs_non_root
 
-import otsos_ref.elf as elf
-import otsos_ref.scan as scan_mod
-from otsos_ref.scan import Stats, scan
-from otsos_ref.walk import WalkError, WalkResult
+import binoriq_ref.elf as elf
+import binoriq_ref.scan as scan_mod
+from binoriq_ref.scan import Stats, scan
+from binoriq_ref.walk import WalkError, WalkResult
 
 ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 9
 

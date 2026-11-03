@@ -1,7 +1,7 @@
 [project]
-name = "otsos-ref"
+name = "binoriq-ref"
 version = "0.1.0"
-description = "Эталонное ядро Otsos на Python: медленно, зато понятно. Вывод сверяется с C++ байт в байт"
+description = "Эталонное ядро Binoriq на Python: медленно, зато понятно. Вывод сверяется с C++ байт в байт"
 requires-python = ">=3.13"
 dependencies = []
 

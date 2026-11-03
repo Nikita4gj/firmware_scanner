@@ -1,16 +1,16 @@
-#include <otsos/elf/ElfErrors.hpp>
+#include <binoriq/elf/ElfErrors.hpp>
 
 #include <string>
 
 namespace {
-    using otsos::elf::ElfErrors;
+    using binoriq::elf::ElfErrors;
 
     class ElfCategory final : public std::error_category
     {
         public:
             const char* name() const noexcept override
             {
-                return "otsos.elf";
+                return "binoriq.elf";
             }
 
             std::string message(int err_val) const override
@@ -27,7 +27,7 @@ namespace {
     };
 }
 
-namespace otsos::elf {
+namespace binoriq::elf {
     const std::error_category& elf_category() noexcept
     {
         static const ElfCategory instance;

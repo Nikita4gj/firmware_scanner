@@ -7,8 +7,8 @@ import sys
 import pytest
 from helpers import create_file, create_socket_file, needs_non_root
 
-import otsos_ref.walk as walk
-from otsos_ref.walk import WalkError, WalkResult, list_files
+import binoriq_ref.walk as walk
+from binoriq_ref.walk import WalkError, WalkResult, list_files
 
 
 def run(tmp_path):

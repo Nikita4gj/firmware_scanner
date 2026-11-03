@@ -1,4 +1,4 @@
-#include <otsos/utility/FileErrors.hpp>
+#include <binoriq/utility/FileErrors.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -10,8 +10,8 @@
 #include <set>
 
 namespace {
-    using otsos::utility::FileErrors;
-    using otsos::utility::file_category;
+    using binoriq::utility::FileErrors;
+    using binoriq::utility::file_category;
 
     //* Все значения FileErrors: новое значение добавляется и сюда
     constexpr std::array ALL_ERRORS = {
@@ -22,7 +22,7 @@ namespace {
 
 TEST(FileErrorsTest, CategoryName)
 {
-    EXPECT_STREQ(file_category().name(), "otsos.file");
+    EXPECT_STREQ(file_category().name(), "binoriq.file");
 }
 
 TEST(FileErrorsTest, ConvertsToCodeInOwnCategory)

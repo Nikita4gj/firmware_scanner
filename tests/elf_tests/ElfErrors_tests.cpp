@@ -1,4 +1,4 @@
-#include <otsos/elf/ElfErrors.hpp>
+#include <binoriq/elf/ElfErrors.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -10,8 +10,8 @@
 #include <set>
 
 namespace {
-    using otsos::elf::ElfErrors;
-    using otsos::elf::elf_category;
+    using binoriq::elf::ElfErrors;
+    using binoriq::elf::elf_category;
 
     //* Все значения ElfErrors: новое значение добавляется и сюда
     constexpr std::array ALL_ERRORS = {
@@ -22,7 +22,7 @@ namespace {
 
 TEST(ElfErrorsTest, CategoryName)
 {
-    EXPECT_STREQ(elf_category().name(), "otsos.elf");
+    EXPECT_STREQ(elf_category().name(), "binoriq.elf");
 }
 
 TEST(ElfErrorsTest, ConvertsToCodeInOwnCategory)

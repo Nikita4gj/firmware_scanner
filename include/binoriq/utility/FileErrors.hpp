@@ -3,7 +3,7 @@
 #include <system_error>
 #include <type_traits>
 
-namespace otsos::utility {
+namespace binoriq::utility {
     enum class FileErrors : int
     {
         file_too_short   = 1, //* Файл кончился раньше, чем прочитано nbytes
@@ -16,6 +16,6 @@ namespace otsos::utility {
 
 namespace std {
     template<>
-    struct is_error_code_enum<otsos::utility::FileErrors> : true_type {};
+    struct is_error_code_enum<binoriq::utility::FileErrors> : true_type {};
 }
 

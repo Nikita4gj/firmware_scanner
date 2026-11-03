@@ -12,8 +12,8 @@ import os
 import pytest
 from helpers import create_socket_file, needs_non_root
 
-import otsos_ref.elf as elf
-from otsos_ref.elf import has_elf_magic
+import binoriq_ref.elf as elf
+from binoriq_ref.elf import has_elf_magic
 
 
 def check(path, data=None):

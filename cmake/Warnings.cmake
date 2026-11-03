@@ -1,9 +1,9 @@
 include_guard(GLOBAL)
 
 #* Предупреждения по умолчанию считаются ошибками
-option(OTSOS_WARNINGS_AS_ERRORS "Предупреждения как ошибки" ON)
+option(BINORIQ_WARNINGS_AS_ERRORS "Предупреждения как ошибки" ON)
 
-function(otsos_add_warnings target) #* вешает набор предупреждений на цель
+function(binoriq_add_warnings target) #* вешает набор предупреждений на цель
     target_compile_options(${target} PUBLIC
         -Wall -Wextra
         -Wimplicit-fallthrough
@@ -18,7 +18,7 @@ function(otsos_add_warnings target) #* вешает набор предупре�
         #* Генераторное выражение: эти флаги знает только GCC, у clang их нет
         $<$<CXX_COMPILER_ID:GNU>:-Wnoexcept -Wuseless-cast -Wduplicated-cond -Wlogical-op>)
 
-    if(OTSOS_WARNINGS_AS_ERRORS)
+    if(BINORIQ_WARNINGS_AS_ERRORS)
         target_compile_options(${target} PUBLIC -Werror)
     endif()
 endfunction()

@@ -1,5 +1,5 @@
-#include <otsos/report/report_path.hpp>
-#include <otsos/walk/list_files.hpp>
+#include <binoriq/report/report_path.hpp>
+#include <binoriq/walk/list_files.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
 
@@ -18,9 +18,9 @@
 namespace {
     namespace fs = std::filesystem;
 
-    using namespace otsos::report;
-    using namespace otsos::walk;
-    using namespace otsos::test;
+    using namespace binoriq::report;
+    using namespace binoriq::walk;
+    using namespace binoriq::test;
 
     using std::errc;
 

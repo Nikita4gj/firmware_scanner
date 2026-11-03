@@ -1,6 +1,6 @@
 #pragma once
 
-#include <otsos/utility/Fd.hpp>
+#include <binoriq/utility/Fd.hpp>
 
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -12,7 +12,7 @@
 #include <vector>
 
 //* Обёртки над вызовами POSIX для работы с файлом. Ошибки ОС кладутся в ec в generic_category
-namespace otsos::utility {
+namespace binoriq::utility {
     //* Открывает файл с флагами open(2). При ошибке Fd пустой, errno в ec
     [[nodiscard]] Fd open_file(const std::filesystem::path& path_to_file, int flags, std::error_code& ec);
 

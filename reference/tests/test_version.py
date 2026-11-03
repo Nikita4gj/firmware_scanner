@@ -1,7 +1,7 @@
 from importlib.metadata import version
 
-import otsos_ref
+import binoriq_ref
 
 
 def test_version_matches_package():
-    assert otsos_ref.__version__ == version("otsos-ref")
+    assert binoriq_ref.__version__ == version("binoriq-ref")

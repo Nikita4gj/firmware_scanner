@@ -1,4 +1,4 @@
-# Вывод ядра: схема 0.2.0
+# Вывод ядра: схема 0.2.1
 
 Это договор между ядром и платформой. Ядро получает распакованный каталог прошивки и печатает в stdout один JSON: что нашло, где именно и что не смогло прочитать. Платформа читает этот JSON и проверяет его по схеме.
 
@@ -17,8 +17,8 @@
 ## Что в выводе
 
 ```
-schema_version   "0.2.0"
-scanner          { name: "otsos", version }
+schema_version   "0.2.1"
+scanner          { name: "binoriq", version }
 input            { path }                     каталог, который передали ядру
 status           "ok" | "partial"
 stats            { files_seen, elf_files, files_with_errors }

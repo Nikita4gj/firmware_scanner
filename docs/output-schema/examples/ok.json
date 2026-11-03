@@ -50,10 +50,10 @@
     "path": "testdata/openwrt-min/rootfs"
   },
   "scanner": {
-    "name": "otsos",
+    "name": "binoriq",
     "version": "0.1.0"
   },
-  "schema_version": "0.2.0",
+  "schema_version": "0.2.1",
   "stats": {
     "elf_files": 41,
     "files_seen": 612,

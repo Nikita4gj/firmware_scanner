@@ -8,7 +8,7 @@
 #include <vector>
 #include <span>
 
-namespace otsos::test {
+namespace binoriq::test {
     bool check_pref(const std::filesystem::path& path, const std::filesystem::path& pref);
 
     void create_dir        (const std::filesystem::path& path_to_dir);
@@ -17,7 +17,7 @@ namespace otsos::test {
     void create_file       (const std::filesystem::path& path_to_file, std::span<const std::byte> content = {});
     void create_copy       (const std::filesystem::path& from, const std::filesystem::path& to);
 
-    //* Временный каталог <TMPDIR или /tmp>/otsos_<tag>-XXXXXX, живёт столько же, сколько объект.
+    //* Временный каталог <TMPDIR или /tmp>/binoriq_<tag>-XXXXXX, живёт столько же, сколько объект.
     //* Не удалось создать: ADD_FAILURE и пустой path(), проверка через ASSERT на стороне теста.
     //* Не удалось удалить: ADD_FAILURE с командой для ручного удаления
     class TempDir

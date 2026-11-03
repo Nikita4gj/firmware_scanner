@@ -1,4 +1,4 @@
-#include <otsos/walk/list_files.hpp>
+#include <binoriq/walk/list_files.hpp>
 
 #include <system_error>
 #include <filesystem>
@@ -8,20 +8,20 @@
 namespace {
     namespace fs = std::filesystem;
 
-    bool handle_error(const fs::path& path, const std::error_code& ec, otsos::walk::Errors& errors)
+    bool handle_error(const fs::path& path, const std::error_code& ec, binoriq::walk::Errors& errors)
     {
         if(!ec) return false;
 
-        errors.emplace_back(otsos::walk::WalkError(path, ec));
+        errors.emplace_back(binoriq::walk::WalkError(path, ec));
         return true;
     }
 }
 
-namespace otsos::walk {
+namespace binoriq::walk {
     WalkResult list_files(const fs::path& path_to_root)
     {
         std::error_code ec;
-        otsos::walk::Errors errors;
+        binoriq::walk::Errors errors;
 
         //* Проверка !ec, чтобы отловить ошибку в exists на
         //* 51 сточке
@@ -50,7 +50,7 @@ namespace otsos::walk {
         if(handle_error(path_to_root, ec, errors))
             return { .files = {}, .errors = std::move(errors)};
 
-        otsos::walk::Files files;
+        binoriq::walk::Files files;
 
         while(!dirs.empty())
         {
@@ -90,7 +90,7 @@ namespace otsos::walk {
         }
 
         std::ranges::sort(files);
-        std::ranges::sort(errors, {}, &otsos::walk::WalkError::path);
+        std::ranges::sort(errors, {}, &binoriq::walk::WalkError::path);
 
         return {.files = std::move(files), .errors = std::move(errors)};
     }

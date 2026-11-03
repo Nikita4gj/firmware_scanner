@@ -1,4 +1,4 @@
-# Сборка Otsos: CMake с нуля
+# Сборка Binoriq: CMake с нуля
 
 Документ рассчитан на тех, кто ни разу не работал с CMake: писал на C++ только в IDE с кнопкой «Собрать» или собирал всё одной командой `g++ main.cpp`.
 
@@ -18,7 +18,7 @@
 - [Часть 1. Что такое сборка и зачем нужен CMake](#часть-1-что-такое-сборка-и-зачем-нужен-cmake)
 - [Часть 2. Основные понятия](#часть-2-основные-понятия)
 - [Часть 3. Язык CMake](#часть-3-язык-cmake)
-- [Часть 4. Файлы сборки Otsos построчно](#часть-4-файлы-сборки-otsos-построчно)
+- [Часть 4. Файлы сборки Binoriq построчно](#часть-4-файлы-сборки-binoriq-построчно)
 - [Часть 5. Конфигурации: Debug, Release, Asan, Coverage](#часть-5-конфигурации-debug-release-asan-coverage)
 - [Часть 6. Тесты](#часть-6-тесты)
 - [Часть 7. Покрытие](#часть-7-покрытие)
@@ -61,7 +61,7 @@ macOS — в [0.1](#01-macos).
 cmake --preset default            # 1. настроить проект (один раз)
 cmake --build --preset debug      # 2. собрать
 ctest --preset debug              # 3. прогнать тесты
-./build/default/bin/Debug/otsos_cli foo bar   # 4. запустить
+./build/default/bin/Debug/binoriq_cli foo bar   # 4. запустить
 ```
 
 Первая команда при первом запуске скачает googletest, это займёт время. Последняя напечатает:
@@ -70,7 +70,7 @@ ctest --preset debug              # 3. прогнать тесты
 Hello from cli
 Version: 0.1.0
 Argv: 
-./build/default/bin/Debug/otsos_cli
+./build/default/bin/Debug/binoriq_cli
 foo
 bar
 ```
@@ -126,7 +126,7 @@ Homebrew намеренно не кладёт этот clang в `PATH`, чтоб
 
 #### Сборка и тесты
 
-Те же четыре команды из начала части 0. Результаты лежат там же: `build/default/bin/Debug/otsos_cli`. Только программы на маке в формате Mach-O, а не ELF.
+Те же четыре команды из начала части 0. Результаты лежат там же: `build/default/bin/Debug/binoriq_cli`. Только программы на маке в формате Mach-O, а не ELF.
 
 #### Покрытие: утилиты LLVM не в `PATH`
 
@@ -179,10 +179,10 @@ export PATH="$(dirname "$(xcrun --find llvm-cov)"):$PATH"
 ```bash
 mkdir manual && cd manual
 g++ -std=c++20 -I../include -c ../src/version.cpp -o version.o    # компиляция
-ar rcs libotsos_core.a version.o                                  # упаковка в библиотеку
+ar rcs libbinoriq_core.a version.o                                  # упаковка в библиотеку
 g++ -std=c++20 -I../include -c ../src/cli/main.cpp -o main.o      # компиляция
-g++ main.o libotsos_core.a -o otsos_cli                           # линковка
-./otsos_cli x
+g++ main.o libbinoriq_core.a -o binoriq_cli                           # линковка
+./binoriq_cli x
 ```
 
 Что тут что:
@@ -222,9 +222,9 @@ g++ main.o libotsos_core.a -o otsos_cli                           # линков
 В `CMakeLists.txt` пишутся не команды, а то, **что** нужно получить:
 
 ```cmake
-add_library(otsos_core STATIC version.cpp)        # «нужна библиотека из version.cpp»
-add_executable(otsos_cli cli/main.cpp)            # «нужна программа из main.cpp»
-target_link_libraries(otsos_cli PRIVATE otsos::core)   # «программе нужна библиотека»
+add_library(binoriq_core STATIC version.cpp)        # «нужна библиотека из version.cpp»
+add_executable(binoriq_cli cli/main.cpp)            # «нужна программа из main.cpp»
+target_link_libraries(binoriq_cli PRIVATE binoriq::core)   # «программе нужна библиотека»
 ```
 
 Какие точно флаги передать, в каком порядке компилировать, как называется файл библиотеки на этой ОС — CMake решает сам.
@@ -254,9 +254,9 @@ build/default/
 ├── build.ninja, build-Debug.ninja, ...   сгенерированные файлы для ninja
 ├── CMakeCache.txt                        запомненные настройки (см. 2.6)
 ├── _deps/                                скачанный googletest
-├── bin/Debug/otsos_cli                   программы — по папке на конфигурацию
+├── bin/Debug/binoriq_cli                   программы — по папке на конфигурацию
 ├── bin/Debug/unit_tests
-└── lib/Debug/libotsos_core.a             библиотеки
+└── lib/Debug/libbinoriq_core.a             библиотеки
 ```
 
 ---
@@ -269,8 +269,8 @@ build/default/
 
 | Цель | Что это | Где объявлена |
 |---|---|---|
-| `otsos_core` | статическая библиотека, вся логика ядра | `src/CMakeLists.txt` |
-| `otsos_cli` | программа командной строки | `src/CMakeLists.txt` |
+| `binoriq_core` | статическая библиотека, вся логика ядра | `src/CMakeLists.txt` |
+| `binoriq_cli` | программа командной строки | `src/CMakeLists.txt` |
 | `unit_tests` | программа с тестами | `tests/CMakeLists.txt` |
 | `gtest`, `gtest_main` | библиотеки googletest | приходят из зависимости |
 | `coverage-report` | не программа, а действие: построить отчёт о покрытии | `CMakeLists.txt` |
@@ -282,10 +282,10 @@ build/default/
 У каждой цели есть набор **свойств**: какие файлы в неё входят, какие флаги компилятора, где искать заголовки, с чем линковаться, какой стандарт C++. Команды `target_*` ничего не выполняют — они **записывают значения в свойства**:
 
 ```cmake
-target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)   # где заголовки
-target_compile_features(otsos_core PUBLIC cxx_std_20)                          # какой стандарт
-target_compile_options(otsos_core PUBLIC -Wall)                                # какие флаги
-target_link_libraries(otsos_cli PRIVATE otsos::core)                           # с чем линковаться
+target_include_directories(binoriq_core PUBLIC ${PROJECT_SOURCE_DIR}/include)   # где заголовки
+target_compile_features(binoriq_core PUBLIC cxx_std_20)                          # какой стандарт
+target_compile_options(binoriq_core PUBLIC -Wall)                                # какие флаги
+target_link_libraries(binoriq_cli PRIVATE binoriq::core)                           # с чем линковаться
 ```
 
 Когда дело дойдёт до генерации, CMake пройдёт по всем целям и из их свойств соберёт командные строки компилятора.
@@ -303,41 +303,41 @@ target_link_libraries(otsos_cli PRIVATE otsos::core)                           #
 | `INTERFACE` | нет | да |
 | `PUBLIC` | да | да |
 
-Пример из нашего проекта. Заголовки `otsos_core` лежат в `include/`. Они нужны и самой библиотеке (её `version.cpp` включает `version.hpp`), и программе `otsos_cli` (её `main.cpp` тоже включает `version.hpp`). Поэтому:
+Пример из нашего проекта. Заголовки `binoriq_core` лежат в `include/`. Они нужны и самой библиотеке (её `version.cpp` включает `version.hpp`), и программе `binoriq_cli` (её `main.cpp` тоже включает `version.hpp`). Поэтому:
 
 ```cmake
-target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_include_directories(binoriq_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 ```
 
-И `otsos_cli` получит `-I.../include` автоматически, как только напишет `target_link_libraries(otsos_cli PRIVATE otsos::core)`. Руками ей ничего добавлять не нужно. Это называется **требования использования** (usage requirements): библиотека сама сообщает, что нужно её пользователям.
+И `binoriq_cli` получит `-I.../include` автоматически, как только напишет `target_link_libraries(binoriq_cli PRIVATE binoriq::core)`. Руками ей ничего добавлять не нужно. Это называется **требования использования** (usage requirements): библиотека сама сообщает, что нужно её пользователям.
 
 Важная тонкость, на которой путаются: «тем, кто со мной линкуется» не значит «на этапе линковки». Настройки применяются, когда компилируются `.cpp` **потребителя**. Сама линковка ничего не компилирует.
 
 Посмотреть, что реально досталось цели, можно в выводе при настройке (его печатает наш `PrintFlags.cmake`):
 
 ```
--- --- Цель otsos_core ---
+-- --- Цель binoriq_core ---
 --   стандарт:       cxx_std_20
 --   опции:          -Wall -Wextra ... -Werror $<$<CONFIG:Coverage>:--coverage -fprofile-abs-path>
 --   линковка:       $<$<CONFIG:Coverage>:--coverage -fprofile-abs-path>
--- --- Цель otsos_cli ---
---   линкуется с:    otsos::core
+-- --- Цель binoriq_cli ---
+--   линкуется с:    binoriq::core
 --   опции:          наследуются от библиотек выше
 ```
 
-У `otsos_cli` собственных флагов нет, но предупреждения и флаги покрытия на неё действуют: они пришли от `otsos_core` через `PUBLIC`. Убедиться можно в командной строке компилятора (как её посмотреть, в [8.8](#88-посмотреть-реальные-команды-компилятора)).
+У `binoriq_cli` собственных флагов нет, но предупреждения и флаги покрытия на неё действуют: они пришли от `binoriq_core` через `PUBLIC`. Убедиться можно в командной строке компилятора (как её посмотреть, в [8.8](#88-посмотреть-реальные-команды-компилятора)).
 
-### 2.4 Алиас: `otsos::core`
+### 2.4 Алиас: `binoriq::core`
 
 ```cmake
-add_library(otsos_core STATIC version.cpp)
-add_library(otsos::core ALIAS otsos_core)
+add_library(binoriq_core STATIC version.cpp)
+add_library(binoriq::core ALIAS binoriq_core)
 ```
 
 Вторая строка создаёт второе имя для той же цели. Линкуемся всегда через имя с `::`. Зачем, если работает и без него? Из-за опечаток:
 
-- `target_link_libraries(app PRIVATE otsos::cor)` — CMake **сразу** падает на настройке: имя с `::` бывает только у цели, а такой цели нет.
-- `target_link_libraries(app PRIVATE otsos_cor)` — настройка проходит. Имя без `::` CMake считает либо целью, либо, если такой цели нет, **именем системной библиотеки**, и передаёт линковщику `-lotsos_cor`. Ошибка всплывёт только в конце сборки, невнятным сообщением линковщика.
+- `target_link_libraries(app PRIVATE binoriq::cor)` — CMake **сразу** падает на настройке: имя с `::` бывает только у цели, а такой цели нет.
+- `target_link_libraries(app PRIVATE binoriq_cor)` — настройка проходит. Имя без `::` CMake считает либо целью, либо, если такой цели нет, **именем системной библиотеки**, и передаёт линковщику `-lbinoriq_cor`. Ошибка всплывёт только в конце сборки, невнятным сообщением линковщика.
 
 ### 2.5 Генератор
 
@@ -353,13 +353,13 @@ add_library(otsos::core ALIAS otsos_core)
 
 | Опция | По умолчанию | Что делает |
 |---|---|---|
-| `OTSOS_WARNINGS_AS_ERRORS` | `ON` | предупреждения компилятора считаются ошибками (`-Werror`) |
-| `OTSOS_PRINT_FLAGS` | `ON` | печатать сводку сборки при настройке |
+| `BINORIQ_WARNINGS_AS_ERRORS` | `ON` | предупреждения компилятора считаются ошибками (`-Werror`) |
+| `BINORIQ_PRINT_FLAGS` | `ON` | печатать сводку сборки при настройке |
 
 Задаётся при настройке через `-D`:
 
 ```bash
-cmake --preset default -DOTSOS_WARNINGS_AS_ERRORS=OFF
+cmake --preset default -DBINORIQ_WARNINGS_AS_ERRORS=OFF
 ```
 
 Значение запомнится в кэше и будет действовать, пока его не поменяют снова.
@@ -444,8 +444,8 @@ message(STATUS "${GREETING}")       # подставить значение: ${�
 ### 3.4 Кэш сильнее кода
 
 ```cmake
-set(OTSOS_CXX_STANDARD "cxx_std_20" CACHE STRING "Стандарт C++")
-option(OTSOS_PRINT_FLAGS "Печатать конфигурацию сборки" ON)
+set(BINORIQ_CXX_STANDARD "cxx_std_20" CACHE STRING "Стандарт C++")
+option(BINORIQ_PRINT_FLAGS "Печатать конфигурацию сборки" ON)
 ```
 
 Обе команды записывают значение в `CMakeCache.txt`, **но только если его там ещё нет**. Значение в коде — это значение по умолчанию для первого раза. Если в кэше уже что-то записано, код его не перебьёт.
@@ -453,14 +453,14 @@ option(OTSOS_PRINT_FLAGS "Печатать конфигурацию сборки
 Отсюда классика: умолчание в файле поменяли — ничего не изменилось. Это не баг, так задумано: выбор человека (`-D...`) не должен затираться скриптом.
 
 ```bash
-grep OTSOS_ build/default/CMakeCache.txt          # что сейчас в кэше
-cmake --preset default -DOTSOS_PRINT_FLAGS=OFF    # поменять одно значение
+grep BINORIQ_ build/default/CMakeCache.txt          # что сейчас в кэше
+cmake --preset default -DBINORIQ_PRINT_FLAGS=OFF    # поменять одно значение
 cmake --preset default --fresh                    # выбросить кэш и настроить заново
 ```
 
 Компилятор тоже сидит в кэше. Поэтому `CXX=clang++` действует только вместе с `--fresh` или на пустом каталоге сборки (см. [8.6](#86-собрать-clangом)).
 
-И ещё: кэш **общий для всего проекта вместе с зависимостями**. Если у нас опция `WARNINGS_AS_ERRORS`, а у googletest опция с тем же именем, она получит наше значение. Поэтому всё наше называется с префиксом: опции `OTSOS_*`, функции `otsos_*`. Функции тоже глобальны: одноимённая функция из зависимости тихо заменит нашу.
+И ещё: кэш **общий для всего проекта вместе с зависимостями**. Если у нас опция `WARNINGS_AS_ERRORS`, а у googletest опция с тем же именем, она получит наше значение. Поэтому всё наше называется с префиксом: опции `BINORIQ_*`, функции `binoriq_*`. Функции тоже глобальны: одноимённая функция из зависимости тихо заменит нашу.
 
 ### 3.5 Что считается истиной в `if()`
 
@@ -469,7 +469,7 @@ cmake --preset default --fresh                    # выбросить кэш и
 - **истина**: `ON`, `TRUE`, `YES`, `Y`, `1`, любое ненулевое число, любая непустая строка не из списка ниже;
 - **ложь**: `OFF`, `FALSE`, `NO`, `N`, `0`, пустая строка, `NOTFOUND` и всё, что кончается на `-NOTFOUND`.
 
-Регистр не важен. Поэтому `if(OTSOS_COVERAGE_TEST_ENV)` в `tests/CMakeLists.txt` читается как «если переменная задана и не пустая».
+Регистр не важен. Поэтому `if(BINORIQ_COVERAGE_TEST_ENV)` в `tests/CMakeLists.txt` читается как «если переменная задана и не пустая».
 
 ### 3.6 Список — это строка с `;`
 
@@ -506,21 +506,21 @@ cmake --build build/default --target coverage-report -- -v
 **Печать списка.** `message()` покажет точки с запятой между элементами. Для читаемого вывода его склеивают руками — так сделано в нашем `PrintFlags.cmake`:
 
 ```cmake
-list(JOIN OTSOS_COVERAGE_COMMAND " " line)
+list(JOIN BINORIQ_COVERAGE_COMMAND " " line)
 message(STATUS "${line}")
 ```
 
 ### 3.8 Функции
 
 ```cmake
-function(otsos_add_warnings target)    # объявление: имя и параметры
+function(binoriq_add_warnings target)    # объявление: имя и параметры
     target_compile_options(${target} PUBLIC -Wall)
 endfunction()
 
-otsos_add_warnings(otsos_core)         # вызов
+binoriq_add_warnings(binoriq_core)         # вызов
 ```
 
-Внутри функции параметры — обычные переменные (`${target}`). Все аргументы сверх объявленных лежат в `ARGN` — так `otsos_print_flags` принимает любой список целей.
+Внутри функции параметры — обычные переменные (`${target}`). Все аргументы сверх объявленных лежат в `ARGN` — так `binoriq_print_flags` принимает любой список целей.
 
 Есть ещё `macro` — похоже, но без своей области видимости: всё, что он делает с переменными, происходит у вызывающего. Неожиданные побочные эффекты, поэтому у нас только `function`.
 
@@ -612,9 +612,9 @@ set(CMD COMMAND ${CMAKE_COMMAND} "-DX=${L_JOINED}" -P show.cmake)   # X = a.cpp;
 `CMakeLists.txt` выполняется сверху вниз, как скрипт. Поэтому у нас:
 
 - модули из `cmake/` подключаются **после** `project()`: до `project()` CMake ещё не знает, какой компилятор, и `CMAKE_CXX_COMPILER_ID` пустой;
-- `include(Coverage)` стоит **до** `add_subdirectory`: `tests/CMakeLists.txt` читает из него `OTSOS_COVERAGE_SUPPORTED` и команду очистки.
+- `include(Coverage)` стоит **до** `add_subdirectory`: `tests/CMakeLists.txt` читает из него `BINORIQ_COVERAGE_SUPPORTED` и команду очистки.
 - цель `coverage-report` объявлена **после** `add_subdirectory(tests)`: она ссылается на `unit_tests`, а та появляется только внутри `tests/`.
-- `otsos_print_flags` вызывается **в самом конце**: она читает свойства целей, и к этому моменту все цели должны существовать.
+- `binoriq_print_flags` вызывается **в самом конце**: она читает свойства целей, и к этому моменту все цели должны существовать.
 
 ### 3.12 Файлы и внешние программы: `file()` и `execute_process()`
 
@@ -688,20 +688,20 @@ string(JSON v ERROR_VARIABLE err GET "${json}" files 0 nosuchkey)
 
 ---
 
-## Часть 4. Файлы сборки Otsos построчно
+## Часть 4. Файлы сборки Binoriq построчно
 
 ### 4.1 Карта файлов
 
 | Файл | Что внутри |
 |---|---|
 | `CMakeLists.txt` | проект, куда класть результаты, подключение модулей, цель отчёта о покрытии |
-| `cmake/Warnings.cmake` | набор предупреждений компилятора, функция `otsos_add_warnings` |
+| `cmake/Warnings.cmake` | набор предупреждений компилятора, функция `binoriq_add_warnings` |
 | `cmake/BuildTypes.cmake` | конфигурации и их флаги |
-| `cmake/Coverage.cmake` | покрытие для gcc и clang, порог, исключения, функция `otsos_add_coverage_report` |
+| `cmake/Coverage.cmake` | покрытие для gcc и clang, порог, исключения, функция `binoriq_add_coverage_report` |
 | `cmake/CoverageCheck.cmake` | скрипт: проверка порога покрытия по каждому файлу |
 | `cmake/RunCmd.cmake` | скрипт: запустить команду и записать её stdout в файл |
 | `cmake/PrintFlags.cmake` | сводка сборки при настройке |
-| `src/CMakeLists.txt` | библиотека `otsos_core`, алиас `otsos::core`, программа `otsos_cli` |
+| `src/CMakeLists.txt` | библиотека `binoriq_core`, алиас `binoriq::core`, программа `binoriq_cli` |
 | `tests/CMakeLists.txt` | googletest, `unit_tests`, очистка данных покрытия |
 | `CMakePresets.json` | пресеты настройки, сборки, тестов и workflow |
 
@@ -721,10 +721,10 @@ cmake_minimum_required(VERSION 3.25...3.31)
 - включает **политики** (policies) — правила поведения самих команд. CMake не ломает старые проекты, поэтому каждое изменение поведения оформлено как политика `CMP0xxx`, и эта строка говорит «веди себя как версия от 3.25 до 3.31». На CMake новее 3.31 поведение останется как у 3.31.
 
 ```cmake
-project(OTSOS
+project(BINORIQ
         VERSION 0.1.0
         LANGUAGES CXX
-        DESCRIPTION "Ядро «Otsos»: опознание библиотек и версий в прошивках")
+        DESCRIPTION "Ядро «Binoriq»: опознание библиотек и версий в прошивках")
 ```
 
 Объявляет проект. `LANGUAGES CXX` — только C++, CMake ищет только компилятор C++. Заводит переменные `PROJECT_SOURCE_DIR`, `PROJECT_BINARY_DIR`, `PROJECT_VERSION`.
@@ -755,7 +755,7 @@ set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/lib/$<CONFIG>")
 Куда класть результаты: программы в `bin/<конфигурация>/`, библиотеки в `lib/<конфигурация>/`. Без этого каждый бинарник лежал бы в глубине `build/` рядом со своей целью. `$<CONFIG>` — генераторное выражение ([3.9](#39-генераторные-выражения-)).
 
 ```cmake
-set(OTSOS_CXX_STANDARD "cxx_std_20" CACHE STRING "Стандарт C++")
+set(BINORIQ_CXX_STANDARD "cxx_std_20" CACHE STRING "Стандарт C++")
 ```
 
 Стандарт C++ одной переменной в кэше. Используется в `src/CMakeLists.txt`. Можно поменять через `-D`, не трогая файлы.
@@ -784,14 +784,14 @@ add_subdirectory(tests)
 `enable_testing()` включает поддержку тестов (ctest). Без неё `add_test` ничего не делает. Дальше — выполнить `src/CMakeLists.txt` и `tests/CMakeLists.txt`.
 
 ```cmake
-otsos_add_coverage_report(unit_tests otsos_cli)
+binoriq_add_coverage_report(unit_tests binoriq_cli)
 ```
 
-Цель `coverage-report`: отчёт о покрытии и проверка порога. Функция объявлена в `Coverage.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Аргументы - цели, чьи бинарники нужны отчёту, они собираются раньше него. Опечатка в имени (`otsos_clii`) роняет настройку сразу, а не превращается в пустую зависимость.
+Цель `coverage-report`: отчёт о покрытии и проверка порога. Функция объявлена в `Coverage.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Аргументы - цели, чьи бинарники нужны отчёту, они собираются раньше него. Опечатка в имени (`binoriq_clii`) роняет настройку сразу, а не превращается в пустую зависимость.
 
 ```cmake
-if(OTSOS_PRINT_FLAGS)
-    otsos_print_flags(otsos_core otsos_cli unit_tests)
+if(BINORIQ_PRINT_FLAGS)
+    binoriq_print_flags(binoriq_core binoriq_cli unit_tests)
 endif()
 ```
 
@@ -800,14 +800,14 @@ endif()
 ### 4.3 `cmake/Warnings.cmake`
 
 ```cmake
-option(OTSOS_WARNINGS_AS_ERRORS "Предупреждения как ошибки" ON)
+option(BINORIQ_WARNINGS_AS_ERRORS "Предупреждения как ошибки" ON)
 
-function(otsos_add_warnings target)
+function(binoriq_add_warnings target)
     target_compile_options(${target} PUBLIC
         -Wall -Wextra -Wpedantic -Wconversion -Wshadow ...
         $<$<CXX_COMPILER_ID:GNU>:-Wnoexcept -Wuseless-cast -Wduplicated-cond -Wlogical-op>)
 
-    if(OTSOS_WARNINGS_AS_ERRORS)
+    if(BINORIQ_WARNINGS_AS_ERRORS)
         target_compile_options(${target} PUBLIC -Werror)
     endif()
 endfunction()
@@ -815,8 +815,8 @@ endfunction()
 
 **Предупреждение** — компилятор говорит «это скомпилируется, но похоже на ошибку»: неявное сужение `int` в `short`, переменная затеняет другую, забыт `override`. Флаги `-W...` включают отдельные проверки. `-Werror` превращает любое предупреждение в ошибку: код с предупреждениями не соберётся. Так предупреждения не копятся.
 
-- Функция вешает набор на одну цель. Вызывается для `otsos_core`.
-- `PUBLIC` — значит, предупреждения действуют и на тех, кто линкуется с ядром: на `otsos_cli` и `unit_tests`. Это и нужно, их код тоже наш.
+- Функция вешает набор на одну цель. Вызывается для `binoriq_core`.
+- `PUBLIC` — значит, предупреждения действуют и на тех, кто линкуется с ядром: на `binoriq_cli` и `unit_tests`. Это и нужно, их код тоже наш.
 - Последняя строка с `$<$<CXX_COMPILER_ID:GNU>:...>` — флаги, которых нет у clang. Clang на незнакомый флаг выдал бы ошибку.
 - `-Werror` включён по умолчанию. Если мешает экспериментировать — [8.7](#87-временно-выключить--werror).
 
@@ -860,10 +860,10 @@ set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 
 ### 4.5 `cmake/PrintFlags.cmake`
 
-Функция `otsos_print_flags` печатает при настройке сводку: компилятор, генератор, флаги каждой конфигурации, опции, команды покрытия и свойства переданных целей. Ничего не меняет, только показывает. Пригодится, когда непонятно, с какими флагами реально идёт сборка. Пример вывода:
+Функция `binoriq_print_flags` печатает при настройке сводку: компилятор, генератор, флаги каждой конфигурации, опции, команды покрытия и свойства переданных целей. Ничего не меняет, только показывает. Пригодится, когда непонятно, с какими флагами реально идёт сборка. Пример вывода:
 
 ```
--- =============== OTSOS: конфигурация сборки ===============
+-- =============== BINORIQ: конфигурация сборки ===============
 -- Компилятор:       GNU 16.2.1
 -- Генератор:        Ninja Multi-Config
 -- Конфигурации:     Debug Release Asan Coverage
@@ -875,40 +875,40 @@ set(CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE ON)
 --   Coverage:
 --       -O0 -g
 -- --- Опции проекта ---
---   OTSOS_WARNINGS_AS_ERRORS: ON
+--   BINORIQ_WARNINGS_AS_ERRORS: ON
 -- --- Покрытие ---
 --   отчёт:          COMMAND /usr/bin/cmake -E make_directory <проект>/build/default/coverage COMMAND gcovr -r <проект> -f src/ ...
 --   очистка:        find <проект>/build/default -name *.gcda -delete
 ```
 
-В блоке «Флаги компиляции» глобальные флаги конфигураций, они действуют и на зависимости. Флагов покрытия там нет, они видны в строках `опции` и `линковка` у `otsos_core`.
+В блоке «Флаги компиляции» глобальные флаги конфигураций, они действуют и на зависимости. Флагов покрытия там нет, они видны в строках `опции` и `линковка` у `binoriq_core`.
 
 Две вещи, на которые стоит посмотреть в коде:
 
 - `foreach(target IN LISTS ARGN)` — перебор всех целей, переданных в функцию ([3.8](#38-функции)).
-- `get_target_property(options ${target} COMPILE_OPTIONS)` - всё, что повесили на цель: предупреждения и флаги покрытия, поэтому строка подписана просто «опции». Рядом `LINK_OPTIONS`, там флаги покрытия для линковки. У `otsos_cli` и `unit_tests` собственных опций нет: `PUBLIC`-опции ядра лежат в свойстве `INTERFACE_COMPILE_OPTIONS` библиотеки, а не в свойствах потребителя. Поэтому функция пишет «наследуются от библиотек выше».
+- `get_target_property(options ${target} COMPILE_OPTIONS)` - всё, что повесили на цель: предупреждения и флаги покрытия, поэтому строка подписана просто «опции». Рядом `LINK_OPTIONS`, там флаги покрытия для линковки. У `binoriq_cli` и `unit_tests` собственных опций нет: `PUBLIC`-опции ядра лежат в свойстве `INTERFACE_COMPILE_OPTIONS` библиотеки, а не в свойствах потребителя. Поэтому функция пишет «наследуются от библиотек выше».
 
 ### 4.6 `src/CMakeLists.txt`
 
 ```cmake
-add_library(otsos_core STATIC version.cpp)
-add_library(otsos::core ALIAS otsos_core)
+add_library(binoriq_core STATIC version.cpp)
+add_library(binoriq::core ALIAS binoriq_core)
 
-otsos_add_warnings(otsos_core)
-otsos_enable_coverage(otsos_core)
+binoriq_add_warnings(binoriq_core)
+binoriq_enable_coverage(binoriq_core)
 
-target_include_directories(otsos_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
-target_compile_features(otsos_core PUBLIC ${OTSOS_CXX_STANDARD})
+target_include_directories(binoriq_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(binoriq_core PUBLIC ${BINORIQ_CXX_STANDARD})
 
-add_executable(otsos_cli cli/main.cpp)
-target_link_libraries(otsos_cli PRIVATE otsos::core)
+add_executable(binoriq_cli cli/main.cpp)
+target_link_libraries(binoriq_cli PRIVATE binoriq::core)
 ```
 
 - `add_library(... STATIC ...)` — статическая библиотека из перечисленных `.cpp`. Пути относительно текущего каталога, то есть `src/`.
-- Алиас — [2.4](#24-алиас-otsoscore).
-- `otsos_enable_coverage` вешает на ядро флаги покрытия, они действуют только в конфигурации `Coverage`. Видимость `PUBLIC`, поэтому `otsos_cli` и `unit_tests` тоже собираются со счётчиками и линкуются с библиотекой покрытия ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)).
+- Алиас — [2.4](#24-алиас-binoriqcore).
+- `binoriq_enable_coverage` вешает на ядро флаги покрытия, они действуют только в конфигурации `Coverage`. Видимость `PUBLIC`, поэтому `binoriq_cli` и `unit_tests` тоже собираются со счётчиками и линкуются с библиотекой покрытия ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)).
 - `target_compile_features(... cxx_std_20)` — «этой цели нужен C++20». CMake сам подберёт флаг (`-std=c++20`). `PUBLIC` — потребителям тоже.
-- `otsos_cli` — программа, которая линкуется с ядром. `PRIVATE`, потому что никто не линкуется с самой программой.
+- `binoriq_cli` — программа, которая линкуется с ядром. `PRIVATE`, потому что никто не линкуется с самой программой.
 
 Главный принцип: вся логика — в библиотеке, `main` — только разбор аргументов и вызов библиотеки. Тесты, фаззеры и бенчмарк линкуются с библиотекой напрямую, и им не нужен `main`.
 
@@ -930,10 +930,10 @@ FetchContent_MakeAvailable(googletest)
 
 ```cmake
 add_executable(unit_tests version_test.cpp)
-target_link_libraries(unit_tests PRIVATE GTest::gtest_main otsos::core)
+target_link_libraries(unit_tests PRIVATE GTest::gtest_main binoriq::core)
 ```
 
-Программа с тестами. `GTest::gtest_main` — googletest со своим готовым `main`, который запускает все тесты. `otsos::core` — то, что тестируем.
+Программа с тестами. `GTest::gtest_main` — googletest со своим готовым `main`, который запускает все тесты. `binoriq::core` — то, что тестируем.
 
 Остальное в файле — регистрация тестов и очистка данных покрытия, это [часть 6](#часть-6-тесты).
 
@@ -1003,22 +1003,22 @@ Workflow — цепочки шагов одной командой:
 
 | Переменная | Что содержит |
 |---|---|
-| `OTSOS_COVERAGE_SUPPORTED` | `FALSE`, если компилятор не gcc и не clang |
-| `OTSOS_COVERAGE_DIR` | `build/default/coverage`: сводка и данные clang |
-| `OTSOS_COVERAGE_JSON` | путь к JSON-сводке по файлам |
-| `OTSOS_COVERAGE_INSTR` | формат сводки, `gcovr` или `llvm` |
-| `OTSOS_COVERAGE_COMMAND` | команды цели `coverage-report` |
-| `OTSOS_COVERAGE_CLEAN_COMMAND` | чем удалить данные прошлого прогона |
-| `OTSOS_COVERAGE_TEST_ENV` | переменная окружения для тестов (у gcc пустая) |
-| `OTSOS_COVERAGE_MIN` | порог, 80% строк в каждом файле |
-| `OTSOS_COVERAGE_EXEMPT` | файлы, которые порог не проверяет, у каждого в комментарии причина |
+| `BINORIQ_COVERAGE_SUPPORTED` | `FALSE`, если компилятор не gcc и не clang |
+| `BINORIQ_COVERAGE_DIR` | `build/default/coverage`: сводка и данные clang |
+| `BINORIQ_COVERAGE_JSON` | путь к JSON-сводке по файлам |
+| `BINORIQ_COVERAGE_INSTR` | формат сводки, `gcovr` или `llvm` |
+| `BINORIQ_COVERAGE_COMMAND` | команды цели `coverage-report` |
+| `BINORIQ_COVERAGE_CLEAN_COMMAND` | чем удалить данные прошлого прогона |
+| `BINORIQ_COVERAGE_TEST_ENV` | переменная окружения для тестов (у gcc пустая) |
+| `BINORIQ_COVERAGE_MIN` | порог, 80% строк в каждом файле |
+| `BINORIQ_COVERAGE_EXEMPT` | файлы, которые порог не проверяет, у каждого в комментарии причина |
 
-Флаги покрытия получают только наши цели. googletest собирается без них, иначе под clang в профиль попадает его `main` ([7.3](#73-clang-source-based-coverage)). Каждая ветка кладёт свои флаги в `OTSOS_COVERAGE_FLAGS`, а на цель их вешает функция:
+Флаги покрытия получают только наши цели. googletest собирается без них, иначе под clang в профиль попадает его `main` ([7.3](#73-clang-source-based-coverage)). Каждая ветка кладёт свои флаги в `BINORIQ_COVERAGE_FLAGS`, а на цель их вешает функция:
 
 ```cmake
-function(otsos_enable_coverage target)
-    target_compile_options(${target} PUBLIC $<$<CONFIG:Coverage>:${OTSOS_COVERAGE_FLAGS}>)
-    target_link_options(${target} PUBLIC $<$<CONFIG:Coverage>:${OTSOS_COVERAGE_FLAGS}>)
+function(binoriq_enable_coverage target)
+    target_compile_options(${target} PUBLIC $<$<CONFIG:Coverage>:${BINORIQ_COVERAGE_FLAGS}>)
+    target_link_options(${target} PUBLIC $<$<CONFIG:Coverage>:${BINORIQ_COVERAGE_FLAGS}>)
 endfunction()
 ```
 
@@ -1027,17 +1027,17 @@ endfunction()
 Ветка gcc:
 
 ```cmake
-set(OTSOS_GCOVR_ARGS
+set(BINORIQ_GCOVR_ARGS
     "-f" "src/"
     "-f" "include/"
     "--exclude-directories" ".*_deps.*"
-    "--json-summary" ${OTSOS_COVERAGE_JSON}
+    "--json-summary" ${BINORIQ_COVERAGE_JSON}
     "--json-summary-pretty"
     "--txt")
-set(OTSOS_COVERAGE_COMMAND
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${OTSOS_COVERAGE_DIR}
-    COMMAND gcovr -r ${PROJECT_SOURCE_DIR} ${OTSOS_GCOVR_ARGS})
-set(OTSOS_COVERAGE_CLEAN_COMMAND find ${PROJECT_BINARY_DIR} -name "*.gcda" -delete)
+set(BINORIQ_COVERAGE_COMMAND
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${BINORIQ_COVERAGE_DIR}
+    COMMAND gcovr -r ${PROJECT_SOURCE_DIR} ${BINORIQ_GCOVR_ARGS})
+set(BINORIQ_COVERAGE_CLEAN_COMMAND find ${PROJECT_BINARY_DIR} -name "*.gcda" -delete)
 ```
 
 - `-f` - фильтры: в отчёт только наш код из `src/` и `include/`. Они относительные и отсчитываются от текущего каталога, поэтому цель запускается из корня проекта. Почему не абсолютные, разобрано в [7.4](#74-фильтры-gcovr).
@@ -1050,35 +1050,35 @@ set(OTSOS_COVERAGE_CLEAN_COMMAND find ${PROJECT_BINARY_DIR} -name "*.gcda" -dele
 Ветка clang:
 
 ```cmake
-set(OTSOS_LLVM_ARGS
+set(BINORIQ_LLVM_ARGS
     $<TARGET_FILE:unit_tests>
-    -object $<TARGET_FILE:otsos_cli>
-    -instr-profile=${OTSOS_PROFDATA_FILE}
+    -object $<TARGET_FILE:binoriq_cli>
+    -instr-profile=${BINORIQ_PROFDATA_FILE}
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/include)
-list(JOIN OTSOS_LLVM_ARGS "$<SEMICOLON>" llvm_args)
-set(OTSOS_COVERAGE_COMMAND
-    COMMAND llvm-profdata merge ${OTSOS_PROFRAW_DIR} -o ${OTSOS_PROFDATA_FILE}
-    COMMAND llvm-cov report ${OTSOS_LLVM_ARGS}
-    COMMAND ${CMAKE_COMMAND} -DOUT=${OTSOS_COVERAGE_JSON}
+list(JOIN BINORIQ_LLVM_ARGS "$<SEMICOLON>" llvm_args)
+set(BINORIQ_COVERAGE_COMMAND
+    COMMAND llvm-profdata merge ${BINORIQ_PROFRAW_DIR} -o ${BINORIQ_PROFDATA_FILE}
+    COMMAND llvm-cov report ${BINORIQ_LLVM_ARGS}
+    COMMAND ${CMAKE_COMMAND} -DOUT=${BINORIQ_COVERAGE_JSON}
             "-DCMD=llvm-cov$<SEMICOLON>export$<SEMICOLON>-summary-only$<SEMICOLON>${llvm_args}"
             -P ${PROJECT_SOURCE_DIR}/cmake/RunCmd.cmake)
 ```
 
 Три команды по порядку: `merge` собирает сырые данные в `.profdata`, `report` печатает таблицу, `export` пишет сводку. Что делает каждая, в [7.3](#73-clang-source-based-coverage). У `export` нет опции файла, он пишет только в stdout, а перенаправить вывод в `COMMAND` нельзя. Поэтому его запускает `RunCmd.cmake`: внутри `execute_process(COMMAND ${CMD} OUTPUT_FILE ${OUT} COMMAND_ERROR_IS_FATAL ANY)`.
 
-Команда уходит в скрипт одним аргументом `-DCMD`, элементы разделены `$<SEMICOLON>`. С обычными `;` её разрезало бы ещё при настройке: аргумент лежит внутри списка `OTSOS_COVERAGE_COMMAND` ([3.10](#310-command-оболочка-и-verbatim)). `report` получает исходный список `OTSOS_LLVM_ARGS`, склеенный превратился бы для него в один аргумент.
+Команда уходит в скрипт одним аргументом `-DCMD`, элементы разделены `$<SEMICOLON>`. С обычными `;` её разрезало бы ещё при настройке: аргумент лежит внутри списка `BINORIQ_COVERAGE_COMMAND` ([3.10](#310-command-оболочка-и-verbatim)). `report` получает исходный список `BINORIQ_LLVM_ARGS`, склеенный превратился бы для него в один аргумент.
 
-Функция `otsos_add_coverage_report` дописывает к командам отчёта запуск проверки:
+Функция `binoriq_add_coverage_report` дописывает к командам отчёта запуск проверки:
 
 ```cmake
 add_custom_target(coverage-report
-    ${OTSOS_COVERAGE_COMMAND}
+    ${BINORIQ_COVERAGE_COMMAND}
     COMMAND ${CMAKE_COMMAND}
-        -DMIN=${OTSOS_COVERAGE_MIN}
-        -DJSON=${OTSOS_COVERAGE_JSON}
-        -DFORMAT=${OTSOS_COVERAGE_INSTR}
-        "-DEXEMPT=${OTSOS_COVERAGE_EXEMPT}"
+        -DMIN=${BINORIQ_COVERAGE_MIN}
+        -DJSON=${BINORIQ_COVERAGE_JSON}
+        -DFORMAT=${BINORIQ_COVERAGE_INSTR}
+        "-DEXEMPT=${BINORIQ_COVERAGE_EXEMPT}"
         -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
         -P ${PROJECT_SOURCE_DIR}/cmake/CoverageCheck.cmake
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
@@ -1128,7 +1128,7 @@ gcovr пишет пути от корня проекта, llvm-cov пишет а
 
 ```bash
 cmake --build --preset debug
-gdb ./build/default/bin/Debug/otsos_cli
+gdb ./build/default/bin/Debug/binoriq_cli
 ```
 
 ### 5.3 Release
@@ -1179,7 +1179,7 @@ cmake --build --preset asan && ctest --preset asan
 
 Можно было бы вешать санитайзеры на каждую цель отдельно. Но тогда googletest и любая будущая зависимость собирались бы без санитайзера. ASan лучше работает, когда инструментирован весь код: если часть кода с проверками, а часть без, бывают ложные срабатывания на контейнерах STL. Поэтому флаги конфигураций глобальные, а предупреждения и стандарт — на наших целях.
 
-Исключение одно, флаги покрытия. Их получают только наши цели через `otsos_enable_coverage`. Чужой код в отчёте не нужен, а под clang `main` из googletest портит профиль ([7.3](#73-clang-source-based-coverage)).
+Исключение одно, флаги покрытия. Их получают только наши цели через `binoriq_enable_coverage`. Чужой код в отчёте не нужен, а под clang `main` из googletest портит профиль ([7.3](#73-clang-source-based-coverage)).
 
 ---
 
@@ -1195,7 +1195,7 @@ cmake --build --preset asan && ctest --preset asan
 
 TEST(Version, IsNotEmpty)                      // TEST(группа, имя)
 {
-    EXPECT_FALSE(otsos::version().empty());    // проверка
+    EXPECT_FALSE(binoriq::version().empty());    // проверка
 }
 ```
 
@@ -1235,7 +1235,7 @@ ctest --preset debug -N                      # показать список, н
 
 ```cmake
 include(GoogleTest)
-gtest_discover_tests(unit_tests DISCOVERY_MODE PRE_TEST ${OTSOS_TEST_PROPERTIES})
+gtest_discover_tests(unit_tests DISCOVERY_MODE PRE_TEST ${BINORIQ_TEST_PROPERTIES})
 ```
 
 `gtest_discover_tests` запускает `unit_tests --gtest_list_tests`, получает список всех `TEST(...)` и регистрирует **каждый как отдельный тест ctest**. Поэтому работают `-R`, `-j` и `--rerun-failed`, и каждый тест-кейс выполняется **отдельным процессом**.
@@ -1251,13 +1251,13 @@ grep -n 'ctest_tests_file' /usr/share/cmake/Modules/GoogleTest.cmake
 Данные покрытия копятся между прогонами ([7.2](#72-gcc-gcno-и-gcda)). Значит, перед тестами их надо удалять. Это сделано **фикстурой** ctest:
 
 ```cmake
-if(OTSOS_COVERAGE_SUPPORTED)
-    add_test(NAME coverage-clean COMMAND ${OTSOS_COVERAGE_CLEAN_COMMAND})
+if(BINORIQ_COVERAGE_SUPPORTED)
+    add_test(NAME coverage-clean COMMAND ${BINORIQ_COVERAGE_CLEAN_COMMAND})
     set_tests_properties(coverage-clean PROPERTIES FIXTURES_SETUP coverage-data)
 
-    set(OTSOS_TEST_PROPERTIES PROPERTIES FIXTURES_REQUIRED coverage-data)
-    if(OTSOS_COVERAGE_TEST_ENV)
-        list(APPEND OTSOS_TEST_PROPERTIES ENVIRONMENT "${OTSOS_COVERAGE_TEST_ENV}")
+    set(BINORIQ_TEST_PROPERTIES PROPERTIES FIXTURES_REQUIRED coverage-data)
+    if(BINORIQ_COVERAGE_TEST_ENV)
+        list(APPEND BINORIQ_TEST_PROPERTIES ENVIRONMENT "${BINORIQ_COVERAGE_TEST_ENV}")
     endif()
 endif()
 ```
@@ -1342,7 +1342,7 @@ find build/default -path '*Coverage*' \( -name '*.gcno' -o -name '*.gcda' \)
 
 - при запуске программа пишет сырой файл `.profraw` туда, куда указывает переменная окружения `LLVM_PROFILE_FILE`.
 
-Дальше три шага, это три `COMMAND` в `OTSOS_COVERAGE_COMMAND`:
+Дальше три шага, это три `COMMAND` в `BINORIQ_COVERAGE_COMMAND`:
 
 1. `llvm-profdata merge` переводит сырые `.profraw` в индексированный `.profdata`. Сырые `llvm-cov` не читает вообще (`invalid instrumentation profile data (bad magic)`).
 2. `llvm-cov report` соединяет `.profdata` с картой из бинарника и печатает таблицу.
@@ -1358,8 +1358,8 @@ llvm-cov export ./unit_tests -instr-profile=report.profdata -format=lcov   # д�
 
 - В `LLVM_PROFILE_FILE` нужен шаблон: `%p` подставит номер процесса. Каждый тест — отдельный процесс ([6.3](#63-как-тесты-попадают-в-ctest)), и без шаблона следующий перезаписал бы файл предыдущего. Каталоги программа создаёт сама.
 - `llvm-profdata merge` принимает каталог и обходит его сам — маска не нужна, а она и не работала бы без шелла.
-- В отчёт попадает только код, слинкованный в переданный бинарник. Код `otsos_cli` добавлен через `-object`.
-- **Чужой код в профиле.** Все `.profraw` сливаются в один `.profdata`, и функции в нём различаются по имени и хешу устройства. Пока googletest собирался с флагами покрытия, в профиль попадал `main` из `gtest_main`. У `main` из `otsos_cli` то же имя и другой хеш. llvm-cov выбрасывал его со строчкой `warning: 1 functions have mismatched data`, и файл `cli/main.cpp` пропадал из отчёта, хотя должен был показываться как 0%. Поэтому флаги покрытия получают только наши цели. Код gtest в профиль больше не попадает, и clang показывает `cli/main.cpp` с 0%, как gcc. У gcc такой беды не было и раньше: `.gcda` пишется отдельно для каждого объектного файла, и `main` из разных программ не встречаются.
+- В отчёт попадает только код, слинкованный в переданный бинарник. Код `binoriq_cli` добавлен через `-object`.
+- **Чужой код в профиле.** Все `.profraw` сливаются в один `.profdata`, и функции в нём различаются по имени и хешу устройства. Пока googletest собирался с флагами покрытия, в профиль попадал `main` из `gtest_main`. У `main` из `binoriq_cli` то же имя и другой хеш. llvm-cov выбрасывал его со строчкой `warning: 1 functions have mismatched data`, и файл `cli/main.cpp` пропадал из отчёта, хотя должен был показываться как 0%. Поэтому флаги покрытия получают только наши цели. Код gtest в профиль больше не попадает, и clang показывает `cli/main.cpp` с 0%, как gcc. У gcc такой беды не было и раньше: `.gcda` пишется отдельно для каждого объектного файла, и `main` из разных программ не встречаются.
 - `gcovr` умеет читать и данные LLVM, но через `llvm-cov export` и жёстко проверяет версию его формата. На свежем LLVM это даёт `Wrong major version, got 3.1.0`. Поэтому под clang проект зовёт утилиты LLVM напрямую.
 
 ### 7.4 Фильтры gcovr
@@ -1388,7 +1388,7 @@ llvm-cov export ./unit_tests -instr-profile=report.profdata -format=lcov   # д�
 
 | Случай | Почему ломалось |
 |---|---|
-| в пути к проекту есть `+`, `(`, `)`, `[`, `]` (например, `~/C++/Otsos`) | путь вставлялся в регулярку без экранирования: `g++` в регулярке — это «g один или больше раз», а не буквальный `g++` |
+| в пути к проекту есть `+`, `(`, `)`, `[`, `]` (например, `~/C++/Binoriq`) | путь вставлялся в регулярку без экранирования: `g++` в регулярке — это «g один или больше раз», а не буквальный `g++` |
 | проект открыт через символьную ссылку (Fedora Silverblue: `/home` → `/var/home`; macOS: `/tmp` → `/private/tmp`) | путь в фильтре не раскрыт, а путь файла gcovr раскрывает через `realpath` — строки не совпадают |
 
 ```bash
@@ -1419,7 +1419,7 @@ gcovr -r . -f src/ -f include/ --exclude-directories '.*_deps.*' build/default
 cmake --workflow --preset coverage
 ```
 
-После таблицы цель запускает `cmake/CoverageCheck.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Скрипт читает JSON-сводку и сравнивает процент строк каждого файла с `OTSOS_COVERAGE_MIN`. Если хоть один файл ниже, сборка падает, и в ошибке перечислены все такие файлы:
+После таблицы цель запускает `cmake/CoverageCheck.cmake` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)). Скрипт читает JSON-сводку и сравнивает процент строк каждого файла с `BINORIQ_COVERAGE_MIN`. Если хоть один файл ниже, сборка падает, и в ошибке перечислены все такие файлы:
 
 ```
 CMake Error at …/cmake/CoverageCheck.cmake:… (message):
@@ -1430,7 +1430,7 @@ CMake Error at …/cmake/CoverageCheck.cmake:… (message):
 
 Свою проверку пришлось писать, потому что готовой нет. `--fail-under-line` у gcovr смотрит только на **общий** процент, а у `llvm-cov report` порога нет вовсе.
 
-**Исключения.** Файл, который пока не может пройти порог, записывается в `OTSOS_COVERAGE_EXEMPT` в `cmake/Coverage.cmake`, причина пишется комментарием рядом. Сейчас там одна заглушка `src/cli/main.cpp`. Исключённые файлы печатаются в каждом отчёте, чтобы о них не забыли:
+**Исключения.** Файл, который пока не может пройти порог, записывается в `BINORIQ_COVERAGE_EXEMPT` в `cmake/Coverage.cmake`, причина пишется комментарием рядом. Сейчас там одна заглушка `src/cli/main.cpp`. Исключённые файлы печатаются в каждом отчёте, чтобы о них не забыли:
 
 ```
 -- Покрытие: src/cli/main.cpp (0.0%) исключён из проверки
@@ -1487,26 +1487,26 @@ cat build/default/coverage/coverage_summary.json
 
 ```cpp
 // include/cli.hpp
-namespace otsos {
+namespace binoriq {
 int run(std::span<const std::string_view> args, std::ostream& out, std::ostream& err);
 }
 ```
 
-`main` остаётся в три строки: собрать `args` из `argv` и вернуть `otsos::run(args, std::cout, std::cerr)`. А `run` тестируется обычными gtest-тестами: вместо `std::cout` передаётся `std::ostringstream`, и проверяется, что туда записано и какой код вернулся. Это быстро и покрывает всю логику.
+`main` остаётся в три строки: собрать `args` из `argv` и вернуть `binoriq::run(args, std::cout, std::cerr)`. А `run` тестируется обычными gtest-тестами: вместо `std::cout` передаётся `std::ostringstream`, и проверяется, что туда записано и какой код вернулся. Это быстро и покрывает всю логику.
 
 **2. Саму программу — тестом ctest.** Проверяет, что бинарник действительно собирается, запускается и отвечает как надо. В `tests/CMakeLists.txt`:
 
 ```cmake
-add_test(NAME cli-prints-version COMMAND otsos_cli foo)
+add_test(NAME cli-prints-version COMMAND binoriq_cli foo)
 set_tests_properties(cli-prints-version PROPERTIES PASS_REGULAR_EXPRESSION "Version: 0\\.1\\.0")
-if(OTSOS_TEST_PROPERTIES)
-    set_tests_properties(cli-prints-version ${OTSOS_TEST_PROPERTIES})
+if(BINORIQ_TEST_PROPERTIES)
+    set_tests_properties(cli-prints-version ${BINORIQ_TEST_PROPERTIES})
 endif()
 ```
 
-- `COMMAND otsos_cli` — имя цели. ctest сам подставит путь к бинарнику нужной конфигурации.
+- `COMMAND binoriq_cli` — имя цели. ctest сам подставит путь к бинарнику нужной конфигурации.
 - `PASS_REGULAR_EXPRESSION` — тест прошёл, если вывод совпал с регуляркой (код возврата тогда не проверяется). Есть ещё `FAIL_REGULAR_EXPRESSION` и `WILL_FAIL` — «тест должен упасть».
-- `${OTSOS_TEST_PROPERTIES}` — **обязательно**, иначе покрытие от этого теста потеряется. Там фикстура очистки данных и, под clang, переменная `LLVM_PROFILE_FILE`: без неё программа запишет `.profraw` не в тот каталог, и отчёт его не увидит. Переменная начинается со слова `PROPERTIES`, поэтому её можно передать прямо в `set_tests_properties`.
+- `${BINORIQ_TEST_PROPERTIES}` — **обязательно**, иначе покрытие от этого теста потеряется. Там фикстура очистки данных и, под clang, переменная `LLVM_PROFILE_FILE`: без неё программа запишет `.profraw` не в тот каталог, и отчёт его не увидит. Переменная начинается со слова `PROPERTIES`, поэтому её можно передать прямо в `set_tests_properties`.
 
 Проверено на нашей сборке: один такой тест поднимает покрытие с 22% до 100% и под gcc, и под clang.
 
@@ -1529,7 +1529,7 @@ endif()
 ```cmake
 add_test(NAME cli-bad-input
     COMMAND ${CMAKE_COMMAND}
-            -DCLI=$<TARGET_FILE:otsos_cli>
+            -DCLI=$<TARGET_FILE:binoriq_cli>
             "-DARGS=/nonexistent"
             -DEXPECT_RC=2
             -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/run_cli.cmake)
@@ -1553,7 +1553,7 @@ add_test(NAME cli-bad-input
 2. Его нужно дописать в `add_library` в `src/CMakeLists.txt`:
 
    ```cmake
-   add_library(otsos_core STATIC version.cpp walk.cpp)
+   add_library(binoriq_core STATIC version.cpp walk.cpp)
    ```
 
 3. `cmake --build --preset debug`.
@@ -1576,17 +1576,17 @@ ctest --preset debug -R 'VersionTest.IsNotEmpty' --output-on-failure
 ### 8.4 Добавить новую библиотеку-цель
 
 ```cmake
-add_library(otsos_walk STATIC walk/walk.cpp)
-add_library(otsos::walk ALIAS otsos_walk)
-otsos_add_warnings(otsos_walk)
-otsos_enable_coverage(otsos_walk)
-target_include_directories(otsos_walk PUBLIC ${PROJECT_SOURCE_DIR}/include)
-target_compile_features(otsos_walk PUBLIC ${OTSOS_CXX_STANDARD})
+add_library(binoriq_walk STATIC walk/walk.cpp)
+add_library(binoriq::walk ALIAS binoriq_walk)
+binoriq_add_warnings(binoriq_walk)
+binoriq_enable_coverage(binoriq_walk)
+target_include_directories(binoriq_walk PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(binoriq_walk PUBLIC ${BINORIQ_CXX_STANDARD})
 
-target_link_libraries(otsos_core PUBLIC otsos::walk)     # если ядру она нужна
+target_link_libraries(binoriq_core PUBLIC binoriq::walk)     # если ядру она нужна
 ```
 
-Обязательны алиас, предупреждения, покрытие и префикс `otsos_` в имени ([3.4](#34-кэш-сильнее-кода)). Новую цель стоит добавить в вызов `otsos_print_flags` в корневом `CMakeLists.txt`, чтобы видеть её в сводке.
+Обязательны алиас, предупреждения, покрытие и префикс `binoriq_` в имени ([3.4](#34-кэш-сильнее-кода)). Новую цель стоит добавить в вызов `binoriq_print_flags` в корневом `CMakeLists.txt`, чтобы видеть её в сводке.
 
 ### 8.5 Добавить зависимость
 
@@ -1599,7 +1599,7 @@ target_link_libraries(otsos_core PUBLIC otsos::walk)     # если ядру о�
        GIT_TAG        v3.12.0
        SYSTEM)
    FetchContent_MakeAvailable(nlohmann_json)
-   target_link_libraries(otsos_core PRIVATE nlohmann_json::nlohmann_json)
+   target_link_libraries(binoriq_core PRIVATE nlohmann_json::nlohmann_json)
    ```
 
    Тег стоит проверить заранее: `git ls-remote --tags <репозиторий> | grep <версия>`.
@@ -1607,7 +1607,7 @@ target_link_libraries(otsos_core PUBLIC otsos::walk)     # если ядру о�
 4. После первой настройки нужно проверить, нет ли у неё опций или функций с нашими именами:
 
    ```bash
-   grep -rhoE '(option|function|macro)\((OTSOS_|otsos_)' build/default/_deps/*-src
+   grep -rhoE '(option|function|macro)\((BINORIQ_|binoriq_)' build/default/_deps/*-src
    ```
 
 ### 8.6 Собрать clang'ом
@@ -1624,7 +1624,7 @@ cmake --build --preset debug
 ### 8.7 Временно выключить `-Werror`
 
 ```bash
-cmake --preset default -DOTSOS_WARNINGS_AS_ERRORS=OFF
+cmake --preset default -DBINORIQ_WARNINGS_AS_ERRORS=OFF
 ```
 
 Значение запомнится в кэше. Перед PR нужно вернуть `ON`: в CI предупреждения всё равно будут ошибками.
@@ -1639,9 +1639,9 @@ cmake --build --preset debug -v
 
 ```
 /usr/bin/g++ -DCMAKE_INTDIR=\"Debug\" -I<проект>/include -g3 -O0 -std=c++20
-  -Wall -Wextra ... -Werror -MD -MT src/CMakeFiles/otsos_core.dir/Debug/version.cpp.o
+  -Wall -Wextra ... -Werror -MD -MT src/CMakeFiles/binoriq_core.dir/Debug/version.cpp.o
   ... -fmodules-ts -fmodule-mapper=... -fdeps-format=p1689r5
-  -x c++ -o src/CMakeFiles/otsos_core.dir/Debug/version.cpp.o -c <проект>/src/version.cpp
+  -x c++ -o src/CMakeFiles/binoriq_core.dir/Debug/version.cpp.o -c <проект>/src/version.cpp
 ```
 
 Здесь видны те же части, что и в [1.1](#11-из-исходника-в-программу): `-I`, `-std=c++20`, `-c`, `-o` — как при ручной сборке. Плюс флаги конфигурации (`-g3 -O0`), предупреждения и служебное: `-MD` записывает, от каких заголовков зависит файл, чтобы пересобирать при их изменении, а `-fmodules-ts` и `-fdeps-format` — поддержка модулей C++20, CMake включает её сам для C++20. Ничего страшного в них нет.
@@ -1665,7 +1665,7 @@ rm -rf build/default                # удалить всё, что сделал
 ### 8.10 Собрать одну цель
 
 ```bash
-cmake --build --preset debug --target otsos_cli
+cmake --build --preset debug --target binoriq_cli
 ```
 
 ### 8.11 Подсказки в редакторе (clangd)
@@ -1705,7 +1705,7 @@ CompileFlags:
 | настройка падает на скачивании зависимости | неверный тег (`v1.17` вместо `v1.17.0`) или нет сети | `git ls-remote --tags <репозиторий>` |
 | `undefined reference to ...` | цель не слинкована с библиотекой или `.cpp` не добавлен в `add_library` | `target_link_libraries`, список файлов |
 | новый `.cpp` не собирается | не дописан в `add_library` | [8.1](#81-добавить-cpp-в-ядро) |
-| опечатка в имени цели всплыла только у линковщика: `cannot find -lotsos_...` | линковка по имени без `::` | линковаться через алиас `otsos::...` ([2.4](#24-алиас-otsoscore)) |
+| опечатка в имени цели всплыла только у линковщика: `cannot find -lbinoriq_...` | линковка по имени без `::` | линковаться через алиас `binoriq::...` ([2.4](#24-алиас-binoriqcore)) |
 | переменная в подкаталоге пустая | задана после `add_subdirectory` или в другой области | [3.3](#33-области-видимости) |
 | аргументы команды склеились в один, в `-v` видно `\ ` | список передан в кавычках | [3.7](#37-раскрытие-как-список-становится-аргументами) |
 | команда цели падает с `command not found`, список через `-D` развалился, `*` или `;` ведут себя странно | у цели нет `VERBATIM`, и символы дошли до оболочки как есть | добавить `VERBATIM`, не опираться на возможности оболочки ([3.10](#310-command-оболочка-и-verbatim)) |
@@ -1714,7 +1714,7 @@ CompileFlags:
 | отчёт о покрытии пустой (`TOTAL 0`) | gcovr запущен руками не из корня проекта — относительный фильтр `src/` отсчитался от чужого каталога; или кто-то вернул абсолютные фильтры | запускать из корня или через `coverage-report` ([7.4](#74-фильтры-gcovr)) |
 | покрытие подозрительно высокое | не почищены данные прошлых прогонов | запускать тесты через `ctest --preset coverage` — фикстура почистит |
 | `version mismatch` у gcov | данные и инструмент от разных компиляторов | пересобрать Coverage тем же компилятором |
-| после таблицы покрытия `Покрытие строк ниже 80%` и список файлов | эти файлы не проходят порог | дописать тесты; если файл пока покрыть нельзя, внести в `OTSOS_COVERAGE_EXEMPT` с причиной ([7.5](#75-порог-покрытия)) |
+| после таблицы покрытия `Покрытие строк ниже 80%` и список файлов | эти файлы не проходят порог | дописать тесты; если файл пока покрыть нельзя, внести в `BINORIQ_COVERAGE_EXEMPT` с причиной ([7.5](#75-порог-покрытия)) |
 | под clang `warning: 1 functions have mismatched data`, `cli/main.cpp` пропал из отчёта | googletest собран с флагами покрытия, и в профиле два `main` | флаги покрытия только на наших целях ([7.3](#73-clang-source-based-coverage)) |
 | gcovr: `Unknown directory '…/coverage_summary.json'` | путь к сводке стоит после `--json-summary-pretty`, у которого аргумента нет | путь только после `--json-summary` ([4.9](#49-cmakecoveragecmake-и-скрипты-покрытия)) |
 | скрипт `cmake -P` получил из списка в `-D` только первый элемент | аргумент со списком сначала положен в переменную-список, и границы пропали при подстановке | склеить через `$<SEMICOLON>` ([3.10](#310-command-оболочка-и-verbatim)) |
@@ -1740,7 +1740,7 @@ env CXX=clang++ cmake --preset default --fresh
 cmake --build --preset debug
 cmake --build --preset release
 cmake --build --preset asan
-cmake --build --preset debug --target otsos_cli     # одна цель
+cmake --build --preset debug --target binoriq_cli     # одна цель
 cmake --build --preset debug -v                     # показать команды
 
 # тесты
@@ -1757,7 +1757,7 @@ cmake --build --preset coverage-report              # только отчёт
 cmake --workflow --preset asan-coverage
 
 # что в кэше, какие есть пресеты
-grep OTSOS_ build/default/CMakeCache.txt
+grep BINORIQ_ build/default/CMakeCache.txt
 cmake --list-presets=all
 
 # справка прямо в терминале
@@ -1773,7 +1773,7 @@ cmake --help-manual cmake-generator-expressions
 
 | Термин | Что значит |
 |---|---|
-| **алиас** | второе имя цели, с `::`; защищает от опечаток ([2.4](#24-алиас-otsoscore)) |
+| **алиас** | второе имя цели, с `::`; защищает от опечаток ([2.4](#24-алиас-binoriqcore)) |
 | **генератор** | для какой системы сборки CMake пишет файлы; у нас `Ninja Multi-Config` |
 | **генераторное выражение** | `$<...>`, вычисляется при генерации, а не при настройке ([3.9](#39-генераторные-выражения-)) |
 | **зависимость** | чужая библиотека; у нас googletest через FetchContent |

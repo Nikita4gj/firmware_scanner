@@ -1,7 +1,7 @@
-#include <otsos/elf/ElfErrors.hpp>
-#include <otsos/utility/file.hpp>
-#include <otsos/elf/ElfFile.hpp>
-#include <otsos/utility/Fd.hpp>
+#include <binoriq/elf/ElfErrors.hpp>
+#include <binoriq/utility/file.hpp>
+#include <binoriq/elf/ElfFile.hpp>
+#include <binoriq/utility/Fd.hpp>
 
 #include <LIEF/BinaryStream/VectorStream.hpp>
 #include <LIEF/ELF/DynamicSharedObject.hpp>
@@ -46,12 +46,12 @@ namespace {
 
         constexpr int flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW;
 
-        auto fd = otsos::utility::open_file(path_to_elf, flags, ec);
+        auto fd = binoriq::utility::open_file(path_to_elf, flags, ec);
 
         if(!fd)
             return false;
 
-        const auto file_stat = otsos::utility::get_file_stat(fd, ec);
+        const auto file_stat = binoriq::utility::get_file_stat(fd, ec);
 
         if(ec)
             return false;
@@ -72,7 +72,7 @@ namespace {
 
         file_buf.resize(sizeof(ELF_MAGIC));
 
-        off_t pos = otsos::utility::read_from_file(fd, file_buf, 0, sizeof(ELF_MAGIC), ec);
+        off_t pos = binoriq::utility::read_from_file(fd, file_buf, 0, sizeof(ELF_MAGIC), ec);
 
         if(ec)
             return false;
@@ -82,13 +82,13 @@ namespace {
 
         if(file_size > MAX_FILE_SIZE)
         {
-            ec = otsos::elf::ElfErrors::file_too_large;
+            ec = binoriq::elf::ElfErrors::file_too_large;
             return false;
         }
 
         file_buf.resize(file_size);
 
-        pos = otsos::utility::read_from_file(fd, file_buf, pos, file_size - static_cast<size_t>(pos), ec);
+        pos = binoriq::utility::read_from_file(fd, file_buf, pos, file_size - static_cast<size_t>(pos), ec);
 
         if(ec)
             return false;
@@ -112,7 +112,7 @@ namespace {
     }
 }
 
-namespace otsos::elf {
+namespace binoriq::elf {
     ElfFile::ElfFile(fs::path path_to_elf, [[maybe_unused]] SecretToken token) noexcept
             : path_to_elf_(std::move(path_to_elf)), soname_{NO_SONAME} {}
 

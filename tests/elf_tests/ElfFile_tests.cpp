@@ -1,8 +1,8 @@
-#include <otsos/elf/ElfErrors.hpp>
-#include <otsos/elf/ElfFile.hpp>
+#include <binoriq/elf/ElfErrors.hpp>
+#include <binoriq/elf/ElfFile.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
-#include <otsos/utility/Fd.hpp>
+#include <binoriq/utility/Fd.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -28,15 +28,15 @@ namespace {
     namespace fs = std::filesystem;
 
     using namespace std::string_view_literals;
-    using namespace otsos::test;
+    using namespace binoriq::test;
 
-    using otsos::elf::ElfErrors;
-    using otsos::elf::ElfFile;
+    using binoriq::elf::ElfErrors;
+    using binoriq::elf::ElfFile;
 
     using std::errc;
 
-    const fs::path LIBFIXTURE       = OTSOS_LIBFIXTURE;
-    const fs::path LIBFIXTURE_NOSTD = OTSOS_LIBFIXTURE_NOSTD;
+    const fs::path LIBFIXTURE       = BINORIQ_LIBFIXTURE;
+    const fs::path LIBFIXTURE_NOSTD = BINORIQ_LIBFIXTURE_NOSTD;
 
     //* Копия MAX_FILE_SIZE из ElfFile.cpp: снаружи его не видно
     constexpr size_t MAX_FILE_SIZE = 1 << 29;

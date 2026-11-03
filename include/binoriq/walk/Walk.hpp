@@ -4,7 +4,7 @@
 #include <filesystem>
 #include <vector>
 
-namespace otsos::walk {
+namespace binoriq::walk {
     struct WalkError
     {
         std::filesystem::path path;

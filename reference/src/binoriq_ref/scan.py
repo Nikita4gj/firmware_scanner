@@ -11,8 +11,8 @@
 import os
 from dataclasses import dataclass
 
-from otsos_ref.elf import has_elf_magic
-from otsos_ref.walk import WalkError, error_code, list_files
+from binoriq_ref.elf import has_elf_magic
+from binoriq_ref.walk import WalkError, error_code, list_files
 
 
 @dataclass(frozen=True)

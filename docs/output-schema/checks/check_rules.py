@@ -1,4 +1,4 @@
-"""Проверка правил вывода 0.2.0.
+"""Проверка правил вывода 0.2.1.
 
 Запуск из корня репозитория: python3 docs/output-schema/checks/check_rules.py
 Нужен jsonschema (pip install jsonschema). Проверяет схему, примеры, векторы

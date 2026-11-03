@@ -1,7 +1,7 @@
-#include <otsos/walk/list_files.hpp>
+#include <binoriq/walk/list_files.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
-#include <otsos/walk/Walk.hpp>
+#include <binoriq/walk/Walk.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -20,7 +20,7 @@
 namespace {
     namespace fs = std::filesystem;
 
-    using namespace otsos::test;
+    using namespace binoriq::test;
 
     using std::errc;
 
@@ -40,8 +40,8 @@ namespace {
         void (*build)(const FolderParam* const self);   //* Функция, которая строит корень и особые объекты случая.
                                                         //* locked_dirs и expected_files фикстура создаёт после неё
 
-        otsos::walk::Files  expected_files;             //* Ожидаемый вывод файлов
-        otsos::walk::Errors expected_errors;            //* Ожидаемые ошибки
+        binoriq::walk::Files  expected_files;             //* Ожидаемый вывод файлов
+        binoriq::walk::Errors expected_errors;            //* Ожидаемые ошибки
 
         void set_up(const fs::path& base)
         {
@@ -54,11 +54,11 @@ namespace {
                               { return std::greater()(l.string().size(), r.string().size()); },
                               &LockedDir::path);
             std::ranges::sort(expected_files);
-            std::ranges::sort(expected_errors, {}, &otsos::walk::WalkError::path);
+            std::ranges::sort(expected_errors, {}, &binoriq::walk::WalkError::path);
 
             std::ranges::for_each(locked_dirs,     base_add, &LockedDir::path);
             std::ranges::for_each(expected_files,  base_add);
-            std::ranges::for_each(expected_errors, base_add, &otsos::walk::WalkError::path);
+            std::ranges::for_each(expected_errors, base_add, &binoriq::walk::WalkError::path);
 
             ASSERT_NO_FATAL_FAILURE(build(this));
 
@@ -104,7 +104,7 @@ namespace {
                 path_to_root = folder_params_.path_to_root;
             }
 
-            void check_output(const otsos::walk::WalkResult& res)
+            void check_output(const binoriq::walk::WalkResult& res)
             {
                 EXPECT_THAT(res.files,  ::testing::ElementsAreArray(folder_params_.expected_files));
                 EXPECT_THAT(res.errors, ::testing::ElementsAreArray(folder_params_.expected_errors));
@@ -119,7 +119,7 @@ namespace {
 
 TEST_P(ListFilesTest, MatchesExpected)
 {
-    const auto res = otsos::walk::list_files(path_to_root);
+    const auto res = binoriq::walk::list_files(path_to_root);
 
     check_output(res);
 }
@@ -346,7 +346,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_dir(self->path_to_root));
 
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(self->expected_errors, create_dir,
-                                                          &otsos::walk::WalkError::path));
+                                                          &binoriq::walk::WalkError::path));
 
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "lib/libc.so"));
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "usr/bin/opkg"));
@@ -365,7 +365,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
 
             //* Каждая ожидаемая ошибка здесь подкаталог внутри www
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(self->expected_errors, create_dir,
-                                                          &otsos::walk::WalkError::path));
+                                                          &binoriq::walk::WalkError::path));
 
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "www/cgi-bin/luci"));
         },
@@ -381,7 +381,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_dir(self->path_to_root));
 
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(self->expected_errors, create_dir,
-                                                          &otsos::walk::WalkError::path));
+                                                          &binoriq::walk::WalkError::path));
 
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "sbin/dropbear"));
         },

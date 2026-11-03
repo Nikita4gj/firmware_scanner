@@ -1,6 +1,6 @@
-#include <otsos/version.hpp>
+#include <binoriq/version.hpp>
 
-namespace otsos {
+namespace binoriq {
 
 std::string_view version() noexcept
 {

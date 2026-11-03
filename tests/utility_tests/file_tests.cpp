@@ -1,6 +1,6 @@
-#include <otsos/utility/FileErrors.hpp>
-#include <otsos/utility/file.hpp>
-#include <otsos/utility/Fd.hpp>
+#include <binoriq/utility/FileErrors.hpp>
+#include <binoriq/utility/file.hpp>
+#include <binoriq/utility/Fd.hpp>
 #include <helpers/test_dir.hpp>
 
 #include <gmock/gmock.h>
@@ -25,8 +25,8 @@
 namespace {
     namespace fs = std::filesystem;
 
-    using namespace otsos::utility;
-    using namespace otsos::test;
+    using namespace binoriq::utility;
+    using namespace binoriq::test;
 
     using std::errc;
 

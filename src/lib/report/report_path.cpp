@@ -1,4 +1,4 @@
-#include <otsos/report/report_path.hpp>
+#include <binoriq/report/report_path.hpp>
 
 #include <system_error>
 #include <filesystem>
@@ -10,7 +10,7 @@ namespace {
     namespace fs = std::filesystem;
 }
 
-namespace otsos::report {
+namespace binoriq::report {
     bool check_root(const fs::path& root, std::error_code& ec)
     {
         ec.clear();

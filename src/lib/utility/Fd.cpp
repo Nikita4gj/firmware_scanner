@@ -1,11 +1,11 @@
-#include <otsos/utility/Fd.hpp>
+#include <binoriq/utility/Fd.hpp>
 
 #include <unistd.h>
 
 #include <cassert>
 #include <cerrno>
 
-namespace otsos::utility {
+namespace binoriq::utility {
     Fd::Fd() noexcept : fd_{-1} {}
 
     Fd::Fd(int fd) noexcept : fd_{fd} {}

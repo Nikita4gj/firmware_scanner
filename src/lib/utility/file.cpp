@@ -1,5 +1,5 @@
-#include <otsos/utility/FileErrors.hpp>
-#include <otsos/utility/file.hpp>
+#include <binoriq/utility/FileErrors.hpp>
+#include <binoriq/utility/file.hpp>
 
 #include <unistd.h>
 #include <fcntl.h>
@@ -16,7 +16,7 @@ namespace {
     namespace fs = std::filesystem;
 }
 
-namespace otsos::utility {
+namespace binoriq::utility {
     Fd open_file(const fs::path& path_to_file, int flags, std::error_code& ec)
     {
         ec.clear();

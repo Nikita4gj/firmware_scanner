@@ -36,7 +36,7 @@ namespace {
         return root;
     }
 
-    //* Уникальный каталог <temp_root>/otsos_<tag>-XXXXXX. При ошибке ADD_FAILURE и пустой путь
+    //* Уникальный каталог <temp_root>/binoriq_<tag>-XXXXXX. При ошибке ADD_FAILURE и пустой путь
     fs::path create_temp_dir(std::string_view tag)
     {
         const fs::path root = temp_root();
@@ -44,10 +44,10 @@ namespace {
         if(root.empty())
             return {};
 
-        //* Шаблон для mkdtemp: "otsos_<tag>-XXXXXX". Хвост из 6 X обязателен,
+        //* Шаблон для mkdtemp: "binoriq_<tag>-XXXXXX". Хвост из 6 X обязателен,
         //* поэтому его добавляет функция, а не вызывающий код.
         //* tag берётся через std::string, так как string_view не обязан заканчиваться нулём
-        std::string buffer = (root / ("otsos_" + std::string(tag) + "-XXXXXX")).string();
+        std::string buffer = (root / ("binoriq_" + std::string(tag) + "-XXXXXX")).string();
 
         if(::mkdtemp(buffer.data()) == nullptr)
         {
@@ -73,7 +73,7 @@ namespace {
     }
 }
 
-namespace otsos::test {
+namespace binoriq::test {
     bool check_pref(const fs::path& path, const fs::path& pref)
     {
         const auto norm_path = fs::weakly_canonical(path);

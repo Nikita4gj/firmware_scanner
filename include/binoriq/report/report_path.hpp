@@ -1,6 +1,6 @@
 #pragma once
 
-#include <otsos/walk/Walk.hpp>
+#include <binoriq/walk/Walk.hpp>
 
 #include <system_error>
 #include <filesystem>
@@ -8,7 +8,7 @@
 #include <vector>
 
 //* Пути и корень в виде, который требует схема вывода (docs/output-schema)
-namespace otsos::report {
+namespace binoriq::report {
     //* true: корень существует, это каталог и он читается.
     //* false: причина в ec, это кривой вход (код возврата 2)
     [[nodiscard]] bool check_root(const std::filesystem::path& root, std::error_code& ec);

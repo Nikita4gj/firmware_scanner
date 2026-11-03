@@ -27,7 +27,7 @@ unshare -r build/default/bin/Debug/unit_tests                     # как по�
 | `create_copy(from, to)` | копия готового файла, например тестовой `.so` из каталога сборки; каталог `to` должен существовать |
 | `create_dir(path)` | каталог вместе с родителями |
 | `create_fifo(path)`, `create_socket_file(path)` | FIFO и файл сокета |
-| `TempDir` | временный каталог `otsos_<tag>-XXXXXX`, живёт столько же, сколько объект |
+| `TempDir` | временный каталог `binoriq_<tag>-XXXXXX`, живёт столько же, сколько объект |
 | `check_pref(path, pref)` | путь лежит строго внутри `pref`, после разрешения ссылок |
 
 Внутри этих функций стоят `ASSERT_*`. `ASSERT` в функции завершает только её, а тест продолжается, поэтому вызов оборачивается в `ASSERT_NO_FATAL_FAILURE`:
