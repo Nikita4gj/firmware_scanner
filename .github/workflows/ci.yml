@@ -3,10 +3,10 @@ name: linux-ci
 on:
   push:
     branches: [ main ]
-    paths-ignore: [ 'docs/**', '**.md' ]
+    paths-ignore: [ 'docs/**', '**.md', '.gitignore', 'THIRD_PARTY_NOTICES' ]
   pull_request:
     branches: [ main ]
-    paths-ignore: [ 'docs/**', '**.md' ]
+    paths-ignore: [ 'docs/**', '**.md', '.gitignore', 'THIRD_PARTY_NOTICES' ]
   workflow_dispatch:
 
 permissions:
@@ -20,7 +20,7 @@ jobs:
   linux:
     name: Linux / ${{ matrix.config }} / ${{ matrix.compiler }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -37,7 +37,12 @@ jobs:
         shell: bash
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@f09c25b45002a07be2955cbe52e8cee55643f89d # v1.2.24
+        with:
+          key: ccache-${{ matrix.config }}-${{ matrix.compiler }}
 
       - name: Install dependencies
         if: ${{ matrix.extra_packages != '' || matrix.config == 'coverage' }}
@@ -50,8 +55,11 @@ jobs:
         env:
           CC: ${{ matrix.c_compiler }}
           CXX: ${{ matrix.compiler }}
+          CCACHE_SLOPPINESS: pch_defines,time_macros
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
         run: cmake --workflow --preset ${{ matrix.config }}
-      
+
       - name: Upload CTest logs
         if: failure() && steps.run.outcome == 'failure'
         uses: actions/upload-artifact@v4
