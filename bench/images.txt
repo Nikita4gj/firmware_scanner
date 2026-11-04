@@ -1,0 +1,9 @@
+# Образы OpenWrt для замеров. Одна строка — один образ:
+#   <имя> <каталог цели на downloads.openwrt.org> <файл образа> <файл манифеста>
+# Рядом с образом в каталоге цели всегда лежат sha256sums, по ним сверяем скачанное.
+# MIPS-цель: ath79/generic, роутер TP-Link Archer C7 v5.
+
+owrt-25.12.6-x86-64          releases/25.12.6/targets/x86/64        openwrt-25.12.6-x86-64-rootfs.tar.gz                                     openwrt-25.12.6-x86-64.manifest
+owrt-25.12.6-ath79-archer-c7 releases/25.12.6/targets/ath79/generic openwrt-25.12.6-ath79-generic-tplink_archer-c7-v5-squashfs-sysupgrade.bin openwrt-25.12.6-ath79-generic.manifest
+owrt-24.10.8-x86-64          releases/24.10.8/targets/x86/64        openwrt-24.10.8-x86-64-rootfs.tar.gz                                     openwrt-24.10.8-x86-64.manifest
+owrt-24.10.8-ath79-archer-c7 releases/24.10.8/targets/ath79/generic openwrt-24.10.8-ath79-generic-tplink_archer-c7-v5-squashfs-sysupgrade.bin openwrt-24.10.8-ath79-generic.manifest

@@ -28,6 +28,9 @@ compile_commands.json
 *.swo
 /.DS_Store
 
+# Прошивки для замеров качает bench/fetch.sh, в репозиторий их не кладём
+/bench/images/
+
 # Python (reference/)
 .venv/
 __pycache__/
