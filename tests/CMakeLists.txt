@@ -53,15 +53,18 @@ add_executable(unit_tests
     elf_tests/ElfFile_tests.cpp
     elf_tests/ElfErrors_tests.cpp
     report_tests/report_path_tests.cpp
+    report_tests/escape_tests.cpp
 )
 
-target_link_libraries(unit_tests PRIVATE GTest::gtest_main GTest::gmock binoriq::core)
+target_link_libraries(unit_tests PRIVATE GTest::gtest_main GTest::gmock binoriq::core nlohmann_json::nlohmann_json)
 
 target_include_directories(unit_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
 
 target_compile_definitions(unit_tests PRIVATE
     BINORIQ_LIBFIXTURE="${BINORIQ_TEST_SO_PATH}"
     BINORIQ_LIBFIXTURE_NOSTD="${BINORIQ_TEST_SO_NOSTD_PATH}"
+    #* Векторы правила 3 — общий эталон C++ и Python, tests/report_tests/escape_tests.cpp
+    BINORIQ_ESCAPE_VECTORS="${PROJECT_SOURCE_DIR}/docs/output-schema/checks/escape_vectors.json"
 )
 
 add_dependencies(unit_tests build_fixture_so build_fixture_nostd_so)

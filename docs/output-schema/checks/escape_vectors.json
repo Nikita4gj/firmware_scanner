@@ -108,5 +108,50 @@
     "name": "percent_kept",
     "input_hex": "25732e2564",
     "expected": "%s.%d"
+  },
+  {
+    "name": "overlong_e0_edge",
+    "input_hex": "e09fbf",
+    "expected": "\\xe0\\x9f\\xbf"
+  },
+  {
+    "name": "overlong_f0_edge",
+    "input_hex": "f08fbfbf",
+    "expected": "\\xf0\\x8f\\xbf\\xbf"
+  },
+  {
+    "name": "truncated_2byte",
+    "input_hex": "d0",
+    "expected": "\\xd0"
+  },
+  {
+    "name": "truncated_3byte",
+    "input_hex": "e282",
+    "expected": "\\xe2\\x82"
+  },
+  {
+    "name": "truncated_4byte",
+    "input_hex": "f09f98",
+    "expected": "\\xf0\\x9f\\x98"
+  },
+  {
+    "name": "utf8_3byte_low_edge",
+    "input_hex": "e0a080",
+    "expected": "\u0800"
+  },
+  {
+    "name": "utf8_3byte_surrogate_edge",
+    "input_hex": "ed9fbf",
+    "expected": "\ud7ff"
+  },
+  {
+    "name": "utf8_4byte_low_edge",
+    "input_hex": "f0908080",
+    "expected": "\ud800\udc00"
+  },
+  {
+    "name": "utf8_4byte_high_edge",
+    "input_hex": "f48fbfbf",
+    "expected": "\udbff\udfff"
   }
 ]
