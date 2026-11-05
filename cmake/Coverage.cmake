@@ -21,8 +21,7 @@ set(BINORIQ_COVERAGE_JSON ${BINORIQ_COVERAGE_DIR}/coverage_summary.json)
 set(BINORIQ_COVERAGE_MIN "80")
 #* Файлы, которые не проверяются по порогу. Пути от корня проекта,
 #* рядом с каждым записана причина.
-#*   src/cli/main.cpp - заглушка, логики CLI ещё нет
-set(BINORIQ_COVERAGE_EXEMPT src/cli/main.cpp)
+set(BINORIQ_COVERAGE_EXEMPT "")
 
 if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     set(BINORIQ_COVERAGE_INSTR "gcovr")

@@ -1,0 +1,99 @@
+#include <binoriq/report/Document.hpp>
+#include <binoriq/report/escape.hpp>
+#include <binoriq/report/errors.hpp>
+#include <helpers/printers.hpp>
+
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <optional>
+#include <string>
+
+//* operator== у записей модели сравнивают по всем полям. Их поведением
+//* пользуются тесты escape, scan, dump и сборки, здесь — сами записи
+
+namespace {
+    using binoriq::report::Component;
+    using binoriq::report::Confidence;
+    using binoriq::report::Document;
+    using binoriq::report::ErrorCode;
+    using binoriq::report::Evidence;
+    using binoriq::report::FileError;
+    using binoriq::report::Layer;
+    using binoriq::report::Match;
+    using binoriq::report::MatchKind;
+    using binoriq::report::Stats;
+    using binoriq::report::Status;
+    using binoriq::report::VersionRange;
+
+    Evidence evidence()
+    {
+        return { .layer        = Layer::l2,
+                 .kind         = MatchKind::version_string,
+                 .path         = "usr/lib/libssl.so.1.1",
+                 .offset       = 238880,
+                 .match        = Match{ .text = "OpenSSL 1.1.1k", .truncated = false },
+                 .signature_id = "openssl-version" };
+    }
+
+    Component component()
+    {
+        return { .id            = "openssl@1.1.1k",
+                 .name          = "openssl",
+                 .version       = "1.1.1k",
+                 .version_range = std::nullopt,
+                 .layer         = Layer::l2,
+                 .confidence    = Confidence::high,
+                 .evidence      = { evidence() } };
+    }
+
+    Document document()
+    {
+        return { .scanner_name    = "binoriq",
+                 .scanner_version = "0.1.0",
+                 .input           = "fw",
+                 .status          = Status::ok,
+                 .stats           = { .files_seen = 2, .elf_files = 1, .files_with_errors = 0 },
+                 .components      = { component() },
+                 .file_errors     = {} };
+    }
+}
+
+TEST(DocumentEqualityTest, SameRecordsAreEqual)
+{
+    EXPECT_EQ(evidence(), evidence());
+    EXPECT_EQ(component(), component());
+    EXPECT_EQ(document(), document());
+    EXPECT_EQ(document().stats, (Stats{ .files_seen = 2, .elf_files = 1, .files_with_errors = 0 }));
+}
+
+TEST(DocumentEqualityTest, AnyFieldDifferenceBreaksEquality)
+{
+    Evidence changed = evidence();
+    changed.offset = std::nullopt;
+    EXPECT_NE(evidence(), changed);
+
+    changed = evidence();
+    changed.match.truncated = true;
+    EXPECT_NE(evidence(), changed);
+
+    changed = evidence();
+    changed.signature_id = std::nullopt;
+    EXPECT_NE(evidence(), changed);
+
+    Component second = component();
+    second.version_range = VersionRange{ .min = "1.1.1", .max = "1.1.1k" };
+    EXPECT_NE(component(), second);
+
+    second = component();
+    second.evidence.clear();
+    EXPECT_NE(component(), second);
+
+    Document different = document();
+    different.stats.files_with_errors = 1;
+    EXPECT_NE(document(), different);
+
+    different = document();
+    different.file_errors.push_back({ .path = "bin/broken", .code = ErrorCode::parse_failed });
+    EXPECT_NE(document(), different);
+}

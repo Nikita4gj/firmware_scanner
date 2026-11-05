@@ -59,6 +59,8 @@ add_executable(unit_tests
     report_tests/dump_tests.cpp
     report_tests/scan_tests.cpp
     report_tests/build_tests.cpp
+    report_tests/document_tests.cpp
+    cli_tests/run_tests.cpp
 )
 
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main GTest::gmock binoriq::core nlohmann_json::nlohmann_json)
@@ -100,3 +102,32 @@ gtest_discover_tests(unit_tests DISCOVERY_MODE PRE_TEST
     NO_PRETTY_VALUES
     ${BINORIQ_TEST_PROPERTIES}
 )
+
+#* CLI-контракт проверяется и на бинарнике: коды возврата и JSON в stdout
+#* (docs/dev/cmake.md, часть 7.6). fixture — обычный каталог в tests, без
+#* приготовления; regex без кавычек, они плохо выживают через add_test
+add_test(NAME cli-ok-tree
+    COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:binoriq_cli>
+            -DARGS=${CMAKE_CURRENT_SOURCE_DIR}/cli/fixture
+            -DEXPECT_RC=0
+            -DEXPECT_OUT=status.*ok
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/run_cli.cmake)
+
+add_test(NAME cli-bad-input
+    COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:binoriq_cli>
+            -DARGS=/nonexistent
+            -DEXPECT_RC=2
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/run_cli.cmake)
+
+add_test(NAME cli-no-args
+    COMMAND ${CMAKE_COMMAND}
+            -DCLI=$<TARGET_FILE:binoriq_cli>
+            -DEXPECT_RC=2
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/cli/run_cli.cmake)
+
+if(BINORIQ_TEST_PROPERTIES)
+    set_tests_properties(cli-ok-tree cli-bad-input cli-no-args
+        ${BINORIQ_TEST_PROPERTIES})
+endif()

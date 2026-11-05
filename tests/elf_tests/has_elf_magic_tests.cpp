@@ -1,4 +1,5 @@
 #include <binoriq/elf/has_elf_magic.hpp>
+#include <binoriq/utility/Fd.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
 
@@ -129,6 +130,38 @@ TEST_F(HasElfMagicTest, RejectsFifoWithoutWriter)
 
     EXPECT_FALSE(has_elf_magic(path, ec));
     EXPECT_FALSE(ec) << ec.message();
+}
+
+TEST_F(HasElfMagicTest, RejectsFifoWithQuietWriter)
+{
+    const fs::path path = path_to_root / "fifo";
+
+    ASSERT_NO_FATAL_FAILURE(create_fifo(path));
+
+    //* O_RDWR: мы сами писатель, буфер пуст, чтение с nonblock даёт EAGAIN —
+    //* тот же исход, что BlockingIOError в эталоне
+    const auto fd = binoriq::utility::Fd(::open(path.c_str(), O_RDWR | O_NONBLOCK | O_CLOEXEC));
+
+    ASSERT_TRUE(fd) << errno << ": канал не открылся на запись и чтение";
+
+    std::error_code ec;
+
+    EXPECT_FALSE(has_elf_magic(path, ec));
+    EXPECT_FALSE(ec) << ec.message();
+}
+
+//* Каталог открывается, но read(2) даёт EISDIR: errno чтения — наружу в ec
+
+TEST_F(HasElfMagicTest, ReportsDirectoryRead)
+{
+    const fs::path path = path_to_root / "directory";
+
+    ASSERT_NO_FATAL_FAILURE(create_dir(path));
+
+    std::error_code ec;
+
+    EXPECT_FALSE(has_elf_magic(path, ec));
+    EXPECT_EQ(ec, errc::is_a_directory) << ec.message();
 }
 
 //* Ссылки не читаются никогда, даже последний компонент (правило 4.8)
