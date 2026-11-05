@@ -20,6 +20,20 @@ endif()
 FetchContent_MakeAvailable(lief)
 unset(CMAKE_MESSAGE_LOG_LEVEL)
 
+FetchContent_Declare(json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG        v3.12.0
+    #* SYSTEM: заголовки nlohmann/json подключаются как системные, поэтому наши
+    #* -Wall -Werror на них не распространяются
+    SYSTEM)
+
+#* JSON_BuildTests: тесты библиотеки здесь не запускаются
+#* JSON_Install: ядро никто не устанавливает, нам нужен только target для линковки
+set(JSON_BuildTests OFF)
+set(JSON_Install    OFF)
+
+FetchContent_MakeAvailable(json)
+
 add_library(binoriq_core STATIC
     version.cpp
     lib/walk/list_files.cpp
@@ -35,7 +49,7 @@ add_library(binoriq::core ALIAS binoriq_core)
 binoriq_add_warnings(binoriq_core)
 binoriq_enable_coverage(binoriq_core)
 
-target_link_libraries(binoriq_core PRIVATE LIEF::LIEF)
+target_link_libraries(binoriq_core PRIVATE LIEF::LIEF nlohmann_json::nlohmann_json)
 
 target_include_directories(binoriq_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 
