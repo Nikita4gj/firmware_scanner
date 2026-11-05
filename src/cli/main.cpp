@@ -1,17 +1,15 @@
-#include <binoriq/version.hpp>
+#include <binoriq/cli/run.hpp>
 
 #include <iostream>
-#include <cstdlib>
+#include <string>
+#include <vector>
+#include <span>
 
 int main(int argc, char** argv)
 {
     std::ios::sync_with_stdio(false);
 
-    std::cout << "Hello from cli\n";
-    std::cout << "Version: " << binoriq::version() << "\n";
-    std::cout << "Argv: \n";
-    for(int i = 0; i < argc; ++i)
-        std::cout << argv[i] << "\n";
+    const std::vector<std::string_view> args(argv + 1, argv + argc);
 
-    return EXIT_SUCCESS;
+    return binoriq::cli::run(args, std::cout, std::cerr);
 }

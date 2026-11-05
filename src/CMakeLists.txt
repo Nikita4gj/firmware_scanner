@@ -49,6 +49,7 @@ add_library(binoriq_core STATIC
     lib/report/scan.cpp
     lib/report/build.cpp
     lib/report/report_path.cpp
+    lib/cli/run.cpp
     )
 add_library(binoriq::core ALIAS binoriq_core)
 
