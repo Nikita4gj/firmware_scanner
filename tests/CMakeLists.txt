@@ -58,6 +58,7 @@ add_executable(unit_tests
     report_tests/errors_tests.cpp
     report_tests/dump_tests.cpp
     report_tests/scan_tests.cpp
+    report_tests/build_tests.cpp
 )
 
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main GTest::gmock binoriq::core nlohmann_json::nlohmann_json)
