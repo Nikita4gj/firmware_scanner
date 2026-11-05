@@ -54,6 +54,9 @@ add_executable(unit_tests
     elf_tests/ElfErrors_tests.cpp
     report_tests/report_path_tests.cpp
     report_tests/escape_tests.cpp
+    report_tests/errors_tests.cpp
+    report_tests/dump_tests.cpp
+    report_tests/escape_tests.cpp
 )
 
 target_link_libraries(unit_tests PRIVATE GTest::gtest_main GTest::gmock binoriq::core nlohmann_json::nlohmann_json)
