@@ -52,6 +52,7 @@ add_executable(unit_tests
     helpers/printers.cpp
     elf_tests/ElfFile_tests.cpp
     elf_tests/ElfErrors_tests.cpp
+    elf_tests/has_elf_magic_tests.cpp
     report_tests/report_path_tests.cpp
     report_tests/escape_tests.cpp
     report_tests/errors_tests.cpp
