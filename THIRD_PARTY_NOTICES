@@ -441,6 +441,42 @@ Written in 2017 by Sy Brand. Автор передал код в обществ�
 
 
 --------------------------------------------------------------------------------
+nlohmann/json v3.12.0
+https://github.com/nlohmann/json
+Лицензия: MIT
+
+Header-only. В модуле report: каноническая запись вывода ядра
+(docs/output-schema/rules.md, правило 1). Используется только из
+binoriq_core: инстанцированный оттуда код попадает и в binoriq_cli,
+чужие заголовки в его интерфейс не выходят. Отдельно от LIEF, который
+тащит свой экземпляр той же версии. Исходники в репозитории не хранятся,
+CMake скачивает их при сборке через FetchContent (src/CMakeLists.txt).
+--------------------------------------------------------------------------------
+
+MIT License
+
+Copyright (c) 2013 - 2025 Niels Lohmann <https://nlohmann.me>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+--------------------------------------------------------------------------------
 pytest 9.1.1
 https://github.com/pytest-dev/pytest
 Лицензия: MIT
