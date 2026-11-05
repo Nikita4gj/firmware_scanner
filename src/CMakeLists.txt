@@ -42,6 +42,7 @@ add_library(binoriq_core STATIC
     lib/utility/FileErrors.cpp
     lib/elf/ElfFile.cpp
     lib/elf/ElfErrors.cpp
+    lib/elf/has_elf_magic.cpp
     lib/report/escape.cpp
     lib/report/errors.cpp
     lib/report/dump.cpp
