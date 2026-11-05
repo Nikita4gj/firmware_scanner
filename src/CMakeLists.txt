@@ -46,6 +46,7 @@ add_library(binoriq_core STATIC
     lib/report/escape.cpp
     lib/report/errors.cpp
     lib/report/dump.cpp
+    lib/report/scan.cpp
     lib/report/report_path.cpp
     )
 add_library(binoriq::core ALIAS binoriq_core)
