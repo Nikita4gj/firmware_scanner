@@ -53,8 +53,6 @@ namespace {
             std::ranges::sort(locked_dirs, [](const auto& l, const auto& r)
                               { return std::greater()(l.string().size(), r.string().size()); },
                               &LockedDir::path);
-            std::ranges::sort(expected_files);
-            std::ranges::sort(expected_errors, {}, &binoriq::walk::WalkError::path);
 
             std::ranges::for_each(locked_dirs,     base_add, &LockedDir::path);
             std::ranges::for_each(expected_files,  base_add);
@@ -67,13 +65,13 @@ namespace {
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(locked_dirs, create_dir, &LockedDir::path));
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(expected_files, [](const fs::path& path) { create_file(path); }));
         }
-    };
 
-    void PrintTo(const FolderParam& param, std::ostream* os)
-    {
-        *os << "{ path: " << param.path_to_root
-            << ", test_name: " << param.test_name << " }";
-    }
+        friend void PrintTo(const FolderParam& param, std::ostream* os)
+        {
+            *os << "{ path: " << param.path_to_root
+                << ", test_name: " << param.test_name << " }";
+        }
+    };
 
     std::string case_name(const ::testing::TestParamInfo<FolderParam>& info)
     {
@@ -104,10 +102,11 @@ namespace {
                 path_to_root = folder_params_.path_to_root;
             }
 
+            //* Порядок обхода не задан: сравнивается состав без учёта порядка
             void check_output(const binoriq::walk::WalkResult& res)
             {
-                EXPECT_THAT(res.files,  ::testing::ElementsAreArray(folder_params_.expected_files));
-                EXPECT_THAT(res.errors, ::testing::ElementsAreArray(folder_params_.expected_errors));
+                EXPECT_THAT(res.files,  ::testing::UnorderedElementsAreArray(folder_params_.expected_files));
+                EXPECT_THAT(res.errors, ::testing::UnorderedElementsAreArray(folder_params_.expected_errors));
             }
 
         private:

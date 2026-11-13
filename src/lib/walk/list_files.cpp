@@ -2,7 +2,6 @@
 
 #include <system_error>
 #include <filesystem>
-#include <algorithm>
 #include <stack>
 
 namespace {
@@ -15,42 +14,47 @@ namespace {
         errors.emplace_back(binoriq::walk::WalkError(path, ec));
         return true;
     }
+
+    //* Обход не начался: в результате только ошибка корня
+    binoriq::walk::WalkResult root_failure(const fs::path& root, const std::error_code& ec)
+    {
+        return { .files = {}, .errors = { binoriq::walk::WalkError{ .path = root, .ec = ec } } };
+    }
 }
 
 namespace binoriq::walk {
     WalkResult list_files(const fs::path& path_to_root)
     {
         std::error_code ec;
-        binoriq::walk::Errors errors;
 
-        //* Проверка !ec, чтобы отловить ошибку в exists на
-        //* 51 сточке
-        if(!fs::exists(path_to_root, ec) && !ec)
-        {
-            ec = std::make_error_code(std::errc::no_such_file_or_directory);
-            handle_error(path_to_root, ec, errors);
-            return { .files = {}, .errors = std::move(errors)};
-        }
-        //* Такая странная проверка чтобы выйти и не зетереть ec,
-        //* если ошибка была в if выше
-        else if(!ec && !fs::is_directory(path_to_root, ec) && !ec)
-        {
-            ec = std::make_error_code(std::errc::not_a_directory);
-            handle_error(path_to_root, ec, errors);
-            return { .files = {}, .errors = std::move(errors)};
-        }
+        //* Каждый шаг проверяется отдельно: сначала ошибка самого вызова, потом
+        //* ответ «нет». exists и is_directory возвращают false и при собственной
+        //* ошибке (например, EACCES на родителе), поэтому ec смотрится раньше ответа
+        const bool root_exists = fs::exists(path_to_root, ec);
 
-        if(handle_error(path_to_root, ec, errors))
-            return { .files = {}, .errors = std::move(errors)};
+        if(ec)
+            return root_failure(path_to_root, ec);
+
+        if(!root_exists)
+            return root_failure(path_to_root, std::make_error_code(std::errc::no_such_file_or_directory));
+
+        const bool root_is_dir = fs::is_directory(path_to_root, ec);
+
+        if(ec)
+            return root_failure(path_to_root, ec);
+
+        if(!root_is_dir)
+            return root_failure(path_to_root, std::make_error_code(std::errc::not_a_directory));
 
         std::stack<fs::directory_entry> dirs;
 
         dirs.emplace(fs::directory_entry(path_to_root, ec));
 
-        if(handle_error(path_to_root, ec, errors))
-            return { .files = {}, .errors = std::move(errors)};
+        if(ec)
+            return root_failure(path_to_root, ec);
 
-        binoriq::walk::Files files;
+        binoriq::walk::Errors errors;
+        binoriq::walk::Files  files;
 
         while(!dirs.empty())
         {
@@ -88,9 +92,6 @@ namespace binoriq::walk {
 
             handle_error(current_dir, ec, errors);
         }
-
-        std::ranges::sort(files);
-        std::ranges::sort(errors, {}, &binoriq::walk::WalkError::path);
 
         return {.files = std::move(files), .errors = std::move(errors)};
     }
