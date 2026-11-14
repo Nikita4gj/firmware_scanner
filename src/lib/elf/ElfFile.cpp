@@ -1,7 +1,7 @@
+#include <binoriq/elf/has_elf_magic.hpp>
 #include <binoriq/elf/ElfErrors.hpp>
 #include <binoriq/utility/file.hpp>
 #include <binoriq/elf/ElfFile.hpp>
-#include <binoriq/utility/Fd.hpp>
 
 #include <LIEF/BinaryStream/VectorStream.hpp>
 #include <LIEF/ELF/DynamicSharedObject.hpp>
@@ -13,87 +13,49 @@
 #include <LIEF/ELF/Symbol.hpp>
 #include <LIEF/logging.hpp>
 
-#include <sys/types.h>
-#include <sys/stat.h>
-#include <fcntl.h>
-
 #include <system_error>
 #include <filesystem>
-#include <cstring>
+#include <optional>
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <memory>
 #include <vector>
+#include <tuple>
 
 namespace {
     namespace fs   = std::filesystem;
     namespace lief = LIEF::ELF;
 
-    constexpr uint8_t ELF_MAGIC[] = {
-        0x7F,
-        'E',
-        'L',
-        'F'
-    };
-
     constexpr size_t MAX_FILE_SIZE = 1 << 29; //* 512 МиБ
 
+    //* ELF целиком в file_buf. Магия проверяется до размера: большой файл без
+    //* магии не ELF, а не file_too_large. Чтение идёт с начала, магия в том
+    //* числе: четыре лишних байта проще отдельной склейки
     bool read_elf_file(const fs::path& path_to_elf, std::vector<uint8_t>& file_buf, std::error_code& ec)
     {
         ec.clear();
         file_buf.clear();
 
-        constexpr int flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW;
+        const std::optional<binoriq::utility::RegularFile> file = binoriq::utility::open_regular_file(path_to_elf, ec);
 
-        auto fd = binoriq::utility::open_file(path_to_elf, flags, ec);
-
-        if(!fd)
+        if(!file)
             return false;
 
-        const auto file_stat = binoriq::utility::get_file_stat(fd, ec);
-
-        if(ec)
+        if(!binoriq::elf::has_elf_magic(*file, ec))
             return false;
 
-        if(S_ISDIR(file_stat.st_mode))
-        {
-            ec = std::make_error_code(std::errc::is_a_directory);
-            return false;
-        }
-
-        if(!S_ISREG(file_stat.st_mode))
-            return false;
-
-        const size_t file_size = static_cast<size_t>(file_stat.st_size);
-
-        if(file_size < sizeof(ELF_MAGIC))
-            return false;
-
-        file_buf.resize(sizeof(ELF_MAGIC));
-
-        off_t pos = binoriq::utility::read_from_file(fd, file_buf, 0, sizeof(ELF_MAGIC), ec);
-
-        if(ec)
-            return false;
-
-        if(::memcmp(file_buf.data(), ELF_MAGIC, sizeof(ELF_MAGIC)) != 0)
-            return false;
-
-        if(file_size > MAX_FILE_SIZE)
+        if(file->size > MAX_FILE_SIZE)
         {
             ec = binoriq::elf::ElfErrors::file_too_large;
             return false;
         }
 
-        file_buf.resize(file_size);
+        file_buf.resize(file->size);
 
-        pos = binoriq::utility::read_from_file(fd, file_buf, pos, file_size - static_cast<size_t>(pos), ec);
+        std::ignore = binoriq::utility::read_from_file(file->fd, file_buf, 0, file->size, ec);
 
-        if(ec)
-            return false;
-
-        return true;
+        return !ec;
     }
 
     bool check_valid_elf_header(const lief::Binary& elf_binary)
@@ -123,7 +85,7 @@ namespace binoriq::elf {
         std::vector<uint8_t> file_buf;
 
         if(!read_elf_file(path_to_elf, file_buf, ec))
-            return {};
+            return std::nullopt;
 
         static const lief::ParserConfig parser_conf = lief::ParserConfig
         {
@@ -151,7 +113,7 @@ namespace binoriq::elf {
         if(elf_binary == nullptr)
         {
             ec = ElfErrors::file_parse_failed;
-            return {};
+            return std::nullopt;
         }
 
         if(!check_valid_elf_header    (*elf_binary) ||
@@ -160,7 +122,7 @@ namespace binoriq::elf {
         )
         {
             ec = ElfErrors::file_parse_failed;
-            return {};
+            return std::nullopt;
         }
 
         ElfFile elf{std::move(path_to_elf), SecretToken{}};

@@ -53,8 +53,9 @@ namespace binoriq::elf {
             //* Читает и разбирает файл. Ссылку в последнем компоненте пути не открывает (O_NOFOLLOW).
             //* Объект: файл разобран. nullopt и чистый ec: это не ELF (не обычный файл, короче магии,
             //* не та магия). nullopt и ошибка в ec: errno от open, fstat или чтения; is_a_directory
-            //* для каталога; ElfErrors::file_too_large больше 512 МиБ; ElfErrors::file_parse_failed,
-            //* если магия на месте, но заголовок, сегменты или DYNAMIC не сходятся
+            //* для каталога; too_many_symbolic_link_levels для ссылки; ElfErrors::file_too_large
+            //* больше 512 МиБ; ElfErrors::file_parse_failed, если магия на месте, но заголовок,
+            //* сегменты или DYNAMIC не сходятся
             [[nodiscard]] static std::optional<ElfFile> create(std::filesystem::path path_to_elf, std::error_code& ec);
 
             //* Доступ

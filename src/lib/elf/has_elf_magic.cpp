@@ -1,21 +1,15 @@
-#include <binoriq/utility/file.hpp>
-#include <binoriq/utility/Fd.hpp>
 #include <binoriq/elf/has_elf_magic.hpp>
-
-#include <fcntl.h>
-#include <unistd.h>
+#include <binoriq/utility/file.hpp>
 
 #include <system_error>
 #include <filesystem>
+#include <optional>
 #include <cstring>
-#include <cstddef>
 #include <cstdint>
-#include <cerrno>
 #include <vector>
+#include <tuple>
 
 namespace {
-    namespace fs = std::filesystem;
-
     constexpr std::uint8_t ELF_MAGIC[] = {
         0x7F,
         'E',
@@ -25,55 +19,28 @@ namespace {
 }
 
 namespace binoriq::elf {
-    bool has_elf_magic(const fs::path& path_to_file, std::error_code& ec)
+    bool has_elf_magic(const std::filesystem::path& path_to_file, std::error_code& ec)
+    {
+        const std::optional<utility::RegularFile> file = utility::open_regular_file(path_to_file, ec);
+
+        return file.has_value() && has_elf_magic(*file, ec);
+    }
+
+    bool has_elf_magic(const utility::RegularFile& file, std::error_code& ec)
     {
         ec.clear();
 
-        //* O_NONBLOCK — как в эталоне elf.py: если на месте файла окажется канал,
-        //* open и чтение не зависнут. O_NOFOLLOW — ссылки не читаются никогда
-        //* (правило 4.8), даже если файл подменили ссылкой уже после обхода
-        constexpr int flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW;
-
-        std::error_code open_ec;
-
-        const auto fd = binoriq::utility::open_file(path_to_file, flags, open_ec);
-
-        if(!fd)
-        {
-            ec = open_ec;
+        if(file.size < sizeof(ELF_MAGIC))
             return false;
-        }
 
-        std::vector<std::uint8_t> head(sizeof(ELF_MAGIC));
-        std::size_t               read_bytes = 0;
+        std::vector<std::uint8_t> magic(sizeof(ELF_MAGIC));
 
-        //* Читать надо именно read(2), как в эталоне: позиции у файла не спрашивается,
-        //* а pread на канале даёт ESPIO вместо EAGAIN, и паритет с elf.py не сошёлся бы
-        while(read_bytes < sizeof(ELF_MAGIC))
-        {
-            const ssize_t res = ::read(fd.get(), head.data() + read_bytes,
-                                       sizeof(ELF_MAGIC) - read_bytes);
+        //* Позиция после чтения не нужна: неполное чтение приходит ошибкой в ec
+        std::ignore = utility::read_from_file(file.fd, magic, 0, sizeof(ELF_MAGIC), ec);
 
-            if(res == 0)
-                return false;   //* Файл кончился раньше 4 байт — не ELF и не ошибка
+        if(ec)
+            return false;
 
-            if(res < 0)
-            {
-                const int err = errno;
-
-                if(err == EINTR)
-                    continue;
-
-                if(err == EAGAIN)
-                    return false;   //* Канал без данных, как BlockingIOError в эталоне
-
-                ec = std::error_code(err, std::generic_category());
-                return false;
-            }
-
-            read_bytes += static_cast<std::size_t>(res);
-        }
-
-        return ::memcmp(head.data(), ELF_MAGIC, sizeof(ELF_MAGIC)) == 0;
+        return std::memcmp(magic.data(), ELF_MAGIC, sizeof(ELF_MAGIC)) == 0;
     }
 }
