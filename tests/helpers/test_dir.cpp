@@ -151,7 +151,7 @@ namespace binoriq::test {
         fs::permissions(path, perms, fs::perm_options::replace, ec);
         ASSERT_FALSE(ec) << "Не удалось изменить права " << path << ": " << ec.message();
 
-        changed_perms_.push_back(path);
+        changed_perms_.emplace_back(path);
     }
 
     void create_dir(const fs::path& path_to_dir)

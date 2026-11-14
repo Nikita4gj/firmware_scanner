@@ -54,7 +54,7 @@ TEST(FileErrorsTest, EveryValueHasOwnMessage)
     std::vector<std::string> messages;
 
     for(const FileErrors err : ALL_ERRORS)
-        messages.push_back(file_category().message(static_cast<int>(err)));
+        messages.emplace_back(file_category().message(static_cast<int>(err)));
 
     EXPECT_THAT(messages, ::testing::Each(::testing::Ne(unknown)));
     EXPECT_EQ(std::set(messages.begin(), messages.end()).size(), messages.size())

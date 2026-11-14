@@ -162,14 +162,14 @@ namespace binoriq::report {
         json components = json::array();
 
         for(const auto& component : document.components)
-            components.push_back(json_of(component));
+            components.emplace_back(json_of(component));
 
         doc["components"] = std::move(components);
 
         json file_errors = json::array();
 
         for(const auto& error : document.file_errors)
-            file_errors.push_back(json_of(error));
+            file_errors.emplace_back(json_of(error));
 
         doc["file_errors"] = std::move(file_errors);
 

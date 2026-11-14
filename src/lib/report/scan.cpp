@@ -74,7 +74,7 @@ namespace binoriq::report {
         errors.reserve(walked.errors.size());
 
         for(const binoriq::walk::WalkError& failure : walked.errors)
-            errors.push_back({ .path = report_path(failure.path, root), .ec = failure.ec });
+            errors.emplace_back(ScanError{ .path = report_path(failure.path, root), .ec = failure.ec });
 
         //* Пути и ELF собираются в одном проходе по walked.files: относительный
         //* путь берётся у того файла, который читается здесь. Нельзя брать его из
@@ -91,11 +91,11 @@ namespace binoriq::report {
             std::error_code magic_ec;
 
             if(binoriq::elf::has_elf_magic(file, magic_ec))
-                elf.push_back(relative);
+                elf.emplace_back(relative);
             else if(magic_ec)   //* Нечитаемый файл не ELF, а ошибка на его путь
-                errors.push_back({ .path = relative, .ec = magic_ec });
+                errors.emplace_back(ScanError{ .path = relative, .ec = magic_ec });
 
-            files.push_back(std::move(relative));
+            files.emplace_back(std::move(relative));
         }
 
         std::ranges::sort(files);

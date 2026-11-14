@@ -24,8 +24,8 @@ namespace {
         errors.reserve(scan_errors.size());
 
         for(const ScanError& scan_error : scan_errors)
-            errors.push_back({ .path = binoriq::report::escape(scan_error.path),
-                               .code = binoriq::report::to_report_error(scan_error.ec) });
+            errors.emplace_back(FileError{ .path = binoriq::report::escape(scan_error.path),
+                                           .code = binoriq::report::to_report_error(scan_error.ec) });
 
         //* Код как строка схемы, не как значение enum
         std::ranges::sort(errors, [](const FileError& left, const FileError& right) noexcept

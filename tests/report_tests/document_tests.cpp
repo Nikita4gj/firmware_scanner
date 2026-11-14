@@ -94,7 +94,7 @@ TEST(DocumentEqualityTest, AnyFieldDifferenceBreaksEquality)
     EXPECT_NE(document(), different);
 
     different = document();
-    different.file_errors.push_back({ .path = "bin/broken", .code = ReportErrors::parse_failed });
+    different.file_errors.emplace_back(FileError{ .path = "bin/broken", .code = ReportErrors::parse_failed });
     EXPECT_NE(document(), different);
 }
 
