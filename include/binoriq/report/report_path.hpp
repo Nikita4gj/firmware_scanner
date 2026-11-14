@@ -10,7 +10,7 @@
 //* Пути и корень в виде, который требует схема вывода (docs/output-schema)
 namespace binoriq::report {
     //* true: корень существует, это каталог и он читается.
-    //* false: причина в ec, это кривой вход (код возврата 2)
+    //* false: причина в ec, корень не годится для обхода
     [[nodiscard]] bool check_root(const std::filesystem::path& root, std::error_code& ec);
 
     //* Путь file относительно root через '/'. file начинается с root, как пути из list_files

@@ -12,15 +12,19 @@
 #include <vector>
 
 //* У check_root два исхода, имена тестов называют исход:
-//* Accepts — true и чистый ec, корень можно обходить;
-//* Reports — false и ошибка в ec, это кривой вход
+//* Accepts: true и чистый ec, корень можно обходить;
+//* Reports: false и ошибка в ec, это кривой вход
 
 namespace {
     namespace fs = std::filesystem;
 
-    using namespace binoriq::report;
-    using namespace binoriq::walk;
     using namespace binoriq::test;
+
+    using binoriq::report::check_root;
+    using binoriq::report::report_path;
+    using binoriq::report::report_paths;
+    using binoriq::walk::Files;
+    using binoriq::walk::list_files;
 
     using std::errc;
 
@@ -124,7 +128,7 @@ TEST(ReportPathTest, RootIsRelative)
     EXPECT_EQ(report_path("fw/lib/x", "fw"), "lib/x");
 }
 
-//* fs::path ставит "lib/x" раньше "lib-old", эталон на Python — наоборот
+//* fs::path ставит "lib/x" раньше "lib-old", эталон на Python наоборот
 TEST_F(ReportPathsTest, ByteOrderNotPathOrder)
 {
     ASSERT_LT(fs::path("lib/x"), fs::path("lib-old")) << "fs::path сравнивает иначе, тест ничего не проверяет";
