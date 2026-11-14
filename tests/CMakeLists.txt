@@ -55,7 +55,7 @@ add_executable(unit_tests
     elf_tests/has_elf_magic_tests.cpp
     report_tests/report_path_tests.cpp
     report_tests/escape_tests.cpp
-    report_tests/errors_tests.cpp
+    report_tests/ReportErrors_tests.cpp
     report_tests/dump_tests.cpp
     report_tests/scan_tests.cpp
     report_tests/build_tests.cpp

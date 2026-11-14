@@ -1,22 +1,21 @@
+#include <binoriq/report/ReportErrors.hpp>
 #include <binoriq/report/Document.hpp>
 #include <binoriq/report/escape.hpp>
-#include <binoriq/report/errors.hpp>
 #include <helpers/printers.hpp>
 
 #include <gtest/gtest.h>
 
-#include <cstdint>
 #include <optional>
-#include <string>
+#include <variant>
 
-//* operator== у записей модели сравнивают по всем полям. Их поведением
-//* пользуются тесты escape, scan, dump и сборки, здесь — сами записи
+//* operator== у записей модели сравнивает все поля: любое отличие делает
+//* записи неравными
 
 namespace {
     using binoriq::report::Component;
     using binoriq::report::Confidence;
     using binoriq::report::Document;
-    using binoriq::report::ErrorCode;
+    using binoriq::report::ReportErrors;
     using binoriq::report::Evidence;
     using binoriq::report::FileError;
     using binoriq::report::Layer;
@@ -38,22 +37,23 @@ namespace {
 
     Component component()
     {
-        return { .id            = "openssl@1.1.1k",
-                 .name          = "openssl",
+        return { .name          = "openssl",
                  .version       = "1.1.1k",
-                 .version_range = std::nullopt,
                  .layer         = Layer::l2,
                  .confidence    = Confidence::high,
                  .evidence      = { evidence() } };
     }
 
+    Stats stats()
+    {
+        return { .files_seen = 2, .elf_files = 1, .files_with_errors = 0 };
+    }
+
     Document document()
     {
-        return { .scanner_name    = "binoriq",
-                 .scanner_version = "0.1.0",
-                 .input           = "fw",
+        return { .input           = "fw",
                  .status          = Status::ok,
-                 .stats           = { .files_seen = 2, .elf_files = 1, .files_with_errors = 0 },
+                 .stats           = stats(),
                  .components      = { component() },
                  .file_errors     = {} };
     }
@@ -64,7 +64,7 @@ TEST(DocumentEqualityTest, SameRecordsAreEqual)
     EXPECT_EQ(evidence(), evidence());
     EXPECT_EQ(component(), component());
     EXPECT_EQ(document(), document());
-    EXPECT_EQ(document().stats, (Stats{ .files_seen = 2, .elf_files = 1, .files_with_errors = 0 }));
+    EXPECT_EQ(stats(), stats());
 }
 
 TEST(DocumentEqualityTest, AnyFieldDifferenceBreaksEquality)
@@ -82,7 +82,7 @@ TEST(DocumentEqualityTest, AnyFieldDifferenceBreaksEquality)
     EXPECT_NE(evidence(), changed);
 
     Component second = component();
-    second.version_range = VersionRange{ .min = "1.1.1", .max = "1.1.1k" };
+    second.version = VersionRange{ .min = "1.1.1", .max = "1.1.1k" };
     EXPECT_NE(component(), second);
 
     second = component();
@@ -94,6 +94,29 @@ TEST(DocumentEqualityTest, AnyFieldDifferenceBreaksEquality)
     EXPECT_NE(document(), different);
 
     different = document();
-    different.file_errors.push_back({ .path = "bin/broken", .code = ErrorCode::parse_failed });
+    different.file_errors.push_back({ .path = "bin/broken", .code = ReportErrors::parse_failed });
     EXPECT_NE(document(), different);
+}
+
+//* id собирается из name и version (схема, описание component.id)
+
+TEST(ComponentIdTest, VersionGivesNameAtVersion)
+{
+    EXPECT_EQ(component().id(), "openssl@1.1.1k");
+}
+
+TEST(ComponentIdTest, RangeGivesNameAtMinMax)
+{
+    Component ranged = component();
+    ranged.version   = VersionRange{ .min = "1.1.1", .max = "1.1.1k" };
+
+    EXPECT_EQ(ranged.id(), "openssl@1.1.1..1.1.1k");
+}
+
+TEST(ComponentIdTest, UnknownVersionGivesNameAtQuestion)
+{
+    Component unknown = component();
+    unknown.version   = std::monostate{};
+
+    EXPECT_EQ(unknown.id(), "openssl@?");
 }

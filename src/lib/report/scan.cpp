@@ -1,7 +1,6 @@
 #include <binoriq/report/report_path.hpp>
 #include <binoriq/elf/has_elf_magic.hpp>
 #include <binoriq/walk/list_files.hpp>
-#include <binoriq/report/errors.hpp>
 #include <binoriq/report/scan.hpp>
 #include <binoriq/walk/Walk.hpp>
 
@@ -17,7 +16,7 @@ namespace {
 
     using binoriq::report::ScanError;
 
-    //* Сколько разных путей в списке, снятом уже по (path, code): одинаковые пути
+    //* Сколько разных путей в списке, снятом уже по (path, ec): одинаковые пути
     //* стоят после сортировки подряд
     std::size_t unique_paths(const std::vector<ScanError>& errors)
     {
@@ -30,19 +29,20 @@ namespace {
         return count;
     }
 
-    //* Ошибки без повторов по (path, code). Порядок — по готовым значениям
-    //* (правило 2): путь побайтово, code как строка схемы, не как значение enum
+    //* Ошибки без точных повторов по (path, ec), одинаковые пути подряд. ec
+    //* сравниваются по адресу категории и значению: такой порядок стабилен в
+    //* одном запуске и годится для снятия повторов, но не для вывода
     void dedup_sort(std::vector<ScanError>& errors)
     {
-        const auto by_ready = [](const ScanError& left, const ScanError& right) noexcept
+        const auto by_path_then_ec = [](const ScanError& left, const ScanError& right) noexcept
         {
             if(left.path != right.path)
                 return left.path < right.path;
 
-            return binoriq::report::code_text(left.code) < binoriq::report::code_text(right.code);
+            return left.ec < right.ec;
         };
 
-        std::ranges::sort(errors, by_ready);
+        std::ranges::sort(errors, by_path_then_ec);
 
         const auto [first_inside, last_inside] = std::ranges::unique(errors);
 
@@ -57,8 +57,8 @@ namespace binoriq::report {
 
         const binoriq::walk::WalkResult walked = binoriq::walk::list_files(root);
 
-        //* Сбой корня — это код 2: эталонный Python scan уносит его наружу
-        //* через OSError, здесь nullopt с ошибкой в ec
+        //* Сбой корня: результата нет, nullopt с ошибкой в ec. Эталонный scan.py
+        //* в этом случае бросает OSError
         for(const binoriq::walk::WalkError& failure : walked.errors)
         {
             if(failure.path == root)
@@ -68,12 +68,13 @@ namespace binoriq::report {
             }
         }
 
-        //* Путь ошибки C++-обход хранит полным, в вывод идёт относительный
+        //* list_files хранит путь ошибки полным, в ScanError он идёт относительным
         std::vector<ScanError> errors;
 
+        errors.reserve(walked.errors.size());
+
         for(const binoriq::walk::WalkError& failure : walked.errors)
-            errors.push_back({ .path = report_path(failure.path, root),
-                               .code = error_code(failure.ec) });
+            errors.push_back({ .path = report_path(failure.path, root), .ec = failure.ec });
 
         //* Пути и ELF собираются в одном проходе по walked.files: относительный
         //* путь берётся у того файла, который читается здесь. Нельзя брать его из
@@ -92,7 +93,7 @@ namespace binoriq::report {
             if(binoriq::elf::has_elf_magic(file, magic_ec))
                 elf.push_back(relative);
             else if(magic_ec)   //* Нечитаемый файл не ELF, а ошибка на его путь
-                errors.push_back({ .path = relative, .code = error_code(magic_ec) });
+                errors.push_back({ .path = relative, .ec = magic_ec });
 
             files.push_back(std::move(relative));
         }

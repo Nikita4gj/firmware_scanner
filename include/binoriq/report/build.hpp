@@ -1,20 +1,16 @@
 #pragma once
 
 #include <binoriq/report/Document.hpp>
+#include <binoriq/report/scan.hpp>
 
-#include <system_error>
-#include <filesystem>
-#include <optional>
 #include <string_view>
 
-//* Сборка Document из результата обхода: то, что в M2 делает ядро целиком
+//* Сборка Document из результата обхода
 namespace binoriq::report {
-    //* Обход root и сборка документа без компонентов: детекции к этой вехе ещё нет.
-    //* input_as_given — путь, как его передали ядру: он попадает в input.path
-    //* экранированным (правило 3). Пути file_errors экранируются здесь же, и
-    //* сортировка идёт уже по готовым значениям (правило 2), не по сырым
-    //* nullopt с ошибкой в ec: кривой вход, это код 2, JSON не выводится
-    [[nodiscard]] std::optional<Document> build_document(const std::filesystem::path& root,
-                                                          std::string_view input_as_given,
-                                                          std::error_code& ec);
+    //* components пустой: компоненты на вход не передаются. input_as_given:
+    //* путь, как его передали ядру, он попадает в input.path экранированным
+    //* (правило 3). ec ошибок переводится в код схемы (правило 4.6), пути
+    //* экранируются, file_errors идут по готовым значениям без повторов
+    //* (правило 2): разные ec с одним кодом на одном пути дают одну запись
+    [[nodiscard]] Document build_document(const ScanResult& scanned, std::string_view input_as_given);
 }

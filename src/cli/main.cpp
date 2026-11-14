@@ -1,9 +1,8 @@
 #include <binoriq/cli/run.hpp>
 
+#include <string_view>
 #include <iostream>
-#include <string>
 #include <vector>
-#include <span>
 
 int main(int argc, char** argv)
 {

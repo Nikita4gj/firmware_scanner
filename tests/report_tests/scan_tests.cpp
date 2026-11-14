@@ -1,4 +1,5 @@
 #include <binoriq/report/scan.hpp>
+#include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
 
@@ -8,34 +9,25 @@
 #include <system_error>
 #include <filesystem>
 #include <string>
-#include <span>
 #include <array>
 #include <cstddef>
 #include <vector>
 
 //* У scan два исхода, имена тестов называют исход:
-//* Collects — ScanResult собран, чистый ec;
-//* fails — nullopt и ошибка в ec, это кривой вход (код 2)
+//* Collects: ScanResult собран, чистый ec;
+//* Fails: nullopt и ошибка в ec, корень не годится для обхода
 
 namespace {
     namespace fs = std::filesystem;
 
     using namespace binoriq::test;
 
-    using binoriq::report::ErrorCode;
     using binoriq::report::ScanError;
     using binoriq::report::ScanResult;
     using binoriq::report::Stats;
     using binoriq::report::scan;
 
     using std::errc;
-
-    constexpr std::array<std::byte, 4> ELF_MAGIC = {
-        std::byte{0x7F},
-        std::byte{'E'},
-        std::byte{'L'},
-        std::byte{'F'}
-    };
 
     //* Не ELF: длина как у магии, чтобы исключить влияние длины
     constexpr std::array<std::byte, 4> NOT_MAGIC = {
@@ -46,17 +38,14 @@ namespace {
     };
 
     const fs::path LIBFIXTURE = BINORIQ_LIBFIXTURE;
+
+    class ScanCollectsTest  : public TempDirTest      {};
+    class ScanPermsTest     : public TempDirPermsTest {};
+    class ScanRootTest      : public TempDirTest      {};
+    class ScanRootPermsTest : public TempDirPermsTest {};
 }
 
-class ScanCollectsTest : public TempDirTest {};
-
-class ScanPermsTest : public TempDirPermsTest {};
-
-class ScanRootTest : public TempDirTest {};
-
-class ScanRootPermsTest : public TempDirPermsTest {};
-
-//* Обычное дерево: файлы по байтам, elf — их под-множество, ошибок нет
+//* Обычное дерево: файлы по байтам, elf их подмножество, ошибок нет
 
 TEST_F(ScanCollectsTest, CollectsFilesAndElfs)
 {
@@ -83,7 +72,7 @@ TEST_F(ScanCollectsTest, CollectsFilesAndElfs)
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 5, .elf_files = 3, .files_with_errors = 0 }));
 }
 
-//* Небольшой rootfs: libfixture.so опознаётся по магии, как в ElfFile
+//* Небольшой rootfs: libfixture.so опознаётся по магии
 
 TEST_F(ScanCollectsTest, RecognizesRealElf)
 {
@@ -99,7 +88,7 @@ TEST_F(ScanCollectsTest, RecognizesRealElf)
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 2, .elf_files = 1, .files_with_errors = 0 }));
 }
 
-//* Правило 4: ссылки и особые файлы пропускаются молча — ни в files, ни в errors
+//* Правило 4: ссылки и особые файлы пропускаются молча: ни в files, ни в errors
 
 TEST_F(ScanCollectsTest, SkipsSymlinkAndFifo)
 {
@@ -137,7 +126,7 @@ TEST_F(ScanPermsTest, CollectsLockedDirectory)
     EXPECT_EQ(result->files, (std::vector<std::string>{ "top.txt" }));
     EXPECT_TRUE(result->elf.empty());
     EXPECT_EQ(result->errors, (std::vector<ScanError>{
-                                  { .path = "secret", .code = ErrorCode::permission_denied } }));
+                                  { .path = "secret", .ec = std::make_error_code(errc::permission_denied) } }));
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 1, .elf_files = 0, .files_with_errors = 1 }));
 }
 
@@ -157,7 +146,7 @@ TEST_F(ScanPermsTest, CollectsLockedFile)
     EXPECT_EQ(result->files, (std::vector<std::string>{ "locked" }));
     EXPECT_TRUE(result->elf.empty());
     EXPECT_EQ(result->errors, (std::vector<ScanError>{
-                                  { .path = "locked", .code = ErrorCode::permission_denied } }));
+                                  { .path = "locked", .ec = std::make_error_code(errc::permission_denied) } }));
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 1, .elf_files = 0, .files_with_errors = 1 }));
 }
 
@@ -183,11 +172,11 @@ TEST_F(ScanPermsTest, CollectsWhenOrdersMismatch)
         << "по байтам: '-' раньше '/'";
     EXPECT_EQ(result->elf, (std::vector<std::string>{ "a/elffile.so" }));
     EXPECT_EQ(result->errors, (std::vector<ScanError>{
-                                  { .path = "a-b/notelf", .code = ErrorCode::permission_denied } }));
+                                  { .path = "a-b/notelf", .ec = std::make_error_code(errc::permission_denied) } }));
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 2, .elf_files = 1, .files_with_errors = 1 }));
 }
 
-//* Корень, которого нет: не каталог и не читается — это код 2, scan наружу
+//* Корня нет
 
 TEST_F(ScanRootTest, FailsWithMissingRoot)
 {
@@ -201,7 +190,7 @@ TEST_F(ScanRootTest, FailsWithMissingRoot)
     EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
 }
 
-//* Корень-файл — не каталог, тоже код 2
+//* Корень-файл: не каталог
 
 TEST_F(ScanRootTest, FailsWithRootFile)
 {
@@ -217,7 +206,7 @@ TEST_F(ScanRootTest, FailsWithRootFile)
     EXPECT_EQ(ec, errc::not_a_directory) << ec.message();
 }
 
-//* Закрытый корень — код 2
+//* Закрытый корень не читается
 
 TEST_F(ScanRootPermsTest, FailsWithLockedRoot)
 {

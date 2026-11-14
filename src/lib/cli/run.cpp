@@ -1,43 +1,83 @@
-#include <binoriq/cli/run.hpp>
+#include <binoriq/report/Document.hpp>
+#include <binoriq/report/escape.hpp>
 #include <binoriq/report/build.hpp>
-#include <binoriq/report/errors.hpp>
+#include <binoriq/report/scan.hpp>
 #include <binoriq/report/dump.hpp>
+#include <binoriq/cli/run.hpp>
 
+#include <sys/types.h>
 #include <unistd.h>
 
-#include <iostream>
 #include <system_error>
-#include <span>
 #include <string_view>
-#include <utility>
+#include <filesystem>
+#include <exception>
+#include <ostream>
+#include <span>
 
-int binoriq::cli::run(const std::span<const std::string_view> args, std::ostream& out, std::ostream& err)
-{
-    if(args.size() != 1)
+namespace {
+    namespace fs = std::filesystem;
+}
+
+namespace binoriq::cli {
+    int run(const std::span<const std::string_view> args, std::ostream& out, std::ostream& err)
     {
-        err << "usage: binoriq <rootfs-dir>\n";
-        return 2;
+        return detail::run(args, out, err, ::geteuid());
     }
 
-    //* Правило 4.7: от root закрытые каталоги читаются и errors нет — вывод
-    //* другой, ядру от root работать нельзя
-    if(::geteuid() == 0)
+    int detail::run(const std::span<const std::string_view> args, std::ostream& out, std::ostream& err,
+                    const uid_t euid)
     {
-        err << "binoriq: refuses to run as root: root reads locked directories (rules.md, rule 7)\n";
-        return 2;
+        if(args.size() != 1)
+        {
+            err << "usage: binoriq_cli <rootfs-dir>\n";
+            return 2;
+        }
+
+        //* Пустой путь — тоже кривой вход. Дальше корень экранируется для stderr,
+        //* а escape на пустой строке бросает, в том числе из catch, и процесс ушёл
+        //* бы в std::terminate вместо кода 2
+        if(args.front().empty())
+        {
+            err << "binoriq: rootfs-dir is empty\n";
+            return 2;
+        }
+
+        //* Правило 4.7: от root закрытые каталоги читаются и errors нет, поэтому вывод
+        //* другой, ядру от root работать нельзя
+        if(euid == 0)
+        {
+            err << "binoriq: refuses to run as root: root reads locked directories (rules.md, rule 4.7)\n";
+            return 2;
+        }
+
+        const fs::path root = args.front();
+
+        try
+        {
+            std::error_code ec;
+
+            const auto scanned = report::scan(root, ec);
+
+            if(!scanned.has_value())
+            {
+                err << "binoriq: " << report::escape(root.string()) << ": " << ec.message() << '\n';
+                return 2;
+            }
+
+            for(const auto& scan_error : scanned->errors)
+                err << "binoriq: " << report::escape(scan_error.path) << ": " << scan_error.ec.message() << '\n';
+
+            const auto document = report::build_document(*scanned, root.string());
+
+            out << report::dump(document);
+
+            return document.status == report::Status::ok ? 0 : 1;
+        }
+        catch(const std::exception& e)
+        {
+            err << "binoriq: " << report::escape(root.string()) << ": " << e.what() << '\n';
+            return 3;
+        }
     }
-
-    std::error_code ec;
-
-    const auto document = binoriq::report::build_document(args.front(), args.front(), ec);
-
-    if(!document)
-    {
-        err << "binoriq: " << args.front() << ": " << ec.message() << '\n';
-        return 2;
-    }
-
-    out << binoriq::report::dump(*document);
-
-    return document->status == binoriq::report::Status::ok ? 0 : 1;
 }

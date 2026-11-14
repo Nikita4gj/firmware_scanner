@@ -1,37 +1,33 @@
-#include <binoriq/report/errors.hpp>
-#include <binoriq/report/build.hpp>
+#include <binoriq/report/ReportErrors.hpp>
 #include <binoriq/report/escape.hpp>
+#include <binoriq/report/build.hpp>
 #include <binoriq/report/scan.hpp>
-#include <binoriq/version.hpp>
 
-#include <system_error>
-#include <filesystem>
+#include <string_view>
 #include <algorithm>
-#include <optional>
 #include <utility>
-#include <string>
 #include <vector>
 
 namespace {
-    namespace fs = std::filesystem;
-
-    using binoriq::report::Document;
     using binoriq::report::FileError;
+    using binoriq::report::ScanError;
 
     using binoriq::report::code_text;
 
-    //* file_errors без повторов, по готовым значениям: экранированному пути и
-    //* коду, отсюда их берёт правило 2
-    std::vector<FileError> file_errors_of(const std::vector<binoriq::report::ScanError>& scan_errors)
+    //* file_errors по готовым значениям: экранированному пути и коду схемы,
+    //* отсюда их берёт правило 2. Повторы снимаются после перевода: EIO и
+    //* ENOENT на одном пути разные ec, но в выводе это одна запись read_failed
+    std::vector<FileError> file_errors_of(const std::vector<ScanError>& scan_errors)
     {
         std::vector<FileError> errors;
 
-        for(const auto& scan_error : scan_errors)
-            errors.push_back({ .path = binoriq::report::escape(scan_error.path),
-                               .code = scan_error.code });
+        errors.reserve(scan_errors.size());
 
-        //* Готовый порядок (правило 2): экранированный путь побайтово, code как
-        //* строка схемы, не как значение enum
+        for(const ScanError& scan_error : scan_errors)
+            errors.push_back({ .path = binoriq::report::escape(scan_error.path),
+                               .code = binoriq::report::to_report_error(scan_error.ec) });
+
+        //* Код как строка схемы, не как значение enum
         std::ranges::sort(errors, [](const FileError& left, const FileError& right) noexcept
         {
             if(left.path != right.path)
@@ -40,26 +36,26 @@ namespace {
             return code_text(left.code) < code_text(right.code);
         });
 
+        const auto [first_repeat, last_repeat] = std::ranges::unique(errors);
+
+        errors.erase(first_repeat, last_repeat);
+
         return errors;
     }
 }
 
 namespace binoriq::report {
-    std::optional<Document> build_document(const fs::path& root, std::string_view input_as_given, std::error_code& ec)
+    Document build_document(const ScanResult& scanned, std::string_view input_as_given)
     {
-        const std::optional<ScanResult> result = scan(root, ec);
+        std::vector<FileError> errors = file_errors_of(scanned.errors);
 
-        if(!result)
-            return std::nullopt;
+        const Status status = errors.empty() ? Status::ok : Status::partial;
 
-        const std::vector<FileError> errors = file_errors_of(result->errors);
-
-        return Document{ .scanner_name    = "binoriq",
-                         .scanner_version = std::string(binoriq::version()),
-                         .input           = escape(input_as_given),
-                         .status          = errors.empty() ? Status::ok : Status::partial,
-                         .stats           = result->stats,
-                         .components      = {},
-                         .file_errors     = std::move(errors) };
+        return Document{
+                        .input           = escape(input_as_given),
+                        .status          = status,
+                        .stats           = scanned.stats,
+                        .components      = {},
+                        .file_errors     = std::move(errors) };
     }
 }

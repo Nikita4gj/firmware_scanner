@@ -1,61 +1,61 @@
 #pragma once
 
-#include <binoriq/report/errors.hpp>
+#include <binoriq/report/ReportErrors.hpp>
 #include <binoriq/report/escape.hpp>
 
 #include <string_view>
-#include <cstdint>
 #include <optional>
+#include <cstdint>
+#include <variant>
 #include <string>
 #include <vector>
 
-//* Модель вывода по схеме 0.2.1 (docs/output-schema/schema.json). Поля как в
-//* схеме, без того, что она не принимает. Строки из прошивки хранятся уже
+//* Модель вывода по схеме 0.2.1 (docs/output-schema/schema.json). Поля несут
+//* то, что требует схема, но вложенность может отличаться от JSON: например,
+//* Match вместо пары match и match_truncated. Строки из прошивки хранятся уже
 //* экранированными (правило 3); message к FileError не хранится, он выводится
 //* из кода (правило 6). Каждое необязательное поле записывается ровно одним
 //* способом: version/version_range, offset, signature_id, match_truncated.
-//* linkage до M5 не выводится (rules.md, правило 5), в модели его пока нет
+//* linkage до M5 не выводится (rules.md, правило 5), поэтому в модели его нет
 namespace binoriq::report {
-    //* Версия схемы: платформа сверяет её со своей
-    inline constexpr std::string_view SCHEMA_VERSION{"0.2.1"};
-    enum class Status
+    enum class Status : int
     {
-        ok,      //* Всё разобрали, код возврата 0
-        partial  //* Есть file_errors, код возврата 1
+        ok      = 0,      //* Всё разобрали, код возврата 0
+        partial = 1  //* Есть file_errors, код возврата 1
     };
 
-    enum class Layer
+    enum class Layer : int
     {
-        l1,
-        l2,
-        l3,
-        l4
+        l1 = 1,
+        l2 = 2,
+        l3 = 3,
+        l4 = 4
     };
 
-    enum class Confidence
+    enum class Confidence : int
     {
-        high,
-        medium,
-        low
+        high   = 1,
+        medium = 2,
+        low    = 3
     };
 
-    enum class MatchKind
+    enum class MatchKind : int
     {
-        opkg_record,
-        version_string,
-        soname,
-        needed,
-        symbol_set
+        opkg_record    = 1,
+        version_string = 2,
+        soname         = 3,
+        needed         = 4,
+        symbol_set     = 5
     };
 
     struct Evidence
     {
         Layer                        layer;
         MatchKind                    kind;
-        std::string                  path;      //* Внутри input.path, экранированный
-        std::optional<std::uint64_t> offset;    //* У symbol_set его нет
-        Match                        match;      //* text + признак обрезки (правило 5)
-        std::optional<std::string>   signature_id;  //* у L1/L3 его нет
+        std::string                  path;          //* Внутри input.path, экранированный
+        std::optional<std::uint64_t> offset;        //* У symbol_set его нет
+        Match                        match;         //* text и признак обрезки (правило 5)
+        std::optional<std::string>   signature_id;  //* У L1 и L3 его нет
 
         bool operator==(const Evidence&) const = default;
     };
@@ -70,12 +70,19 @@ namespace binoriq::report {
 
     struct Component
     {
-        std::string                 id;           //* name@version, name@min..max, или name@?
-        std::string                 name;
-        std::optional<std::string>  version;
-        std::optional<VersionRange> version_range;  //* Только одно из пары задано
+        using empty_version_t = std::monostate;
+        using version_t       = std::string;
+        using version_range_t = VersionRange;
 
-        //* Слой — тот, который принял итог, его первое доказательство (правило 2)
+        //* Ключ компонента: «имя@версия», «имя@мин..макс» или «имя@?», если версия
+        //* неизвестна (схема, component.id). Собирается из name и version. Уникален
+        //* в одном выводе, по нему сортируются components (правило 2)
+        [[nodiscard]] std::string id() const;
+
+        std::string                                               name;
+        std::variant<empty_version_t, version_t, version_range_t> version;    //* monostate: версия неизвестна
+
+        //* Слой: тот, который принял итог, его первое доказательство (правило 2)
         Layer                 layer;
         Confidence            confidence;
         std::vector<Evidence> evidence;
@@ -85,8 +92,8 @@ namespace binoriq::report {
 
     struct FileError
     {
-        std::string path;      //* Относительный экранированный, включая каталоги
-        ErrorCode   code;      //* message выводится из него
+        std::string  path;     //* Относительный экранированный, включая каталоги
+        ReportErrors code;     //* message выводится из него
 
         bool operator==(const FileError&) const = default;
     };
@@ -102,8 +109,11 @@ namespace binoriq::report {
 
     struct Document
     {
-        std::string             scanner_name = "binoriq";  //* const в схеме: имя не меняется
-        std::string             scanner_version;
+        //* В схеме scanner.name задан через const: имя не меняется
+        static constexpr std::string_view SCANNER_NAME   = "binoriq";
+        //* Версия схемы: платформа сверяет её со своей
+        static constexpr std::string_view SCHEMA_VERSION = "0.2.1";
+
         std::string             input;       //* Каталог, как его передали ядру
 
         Status                  status;

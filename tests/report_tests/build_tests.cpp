@@ -1,7 +1,10 @@
+#include <binoriq/report/ReportErrors.hpp>
+#include <binoriq/elf/ElfErrors.hpp>
 #include <binoriq/report/build.hpp>
+#include <binoriq/report/scan.hpp>
 #include <binoriq/report/dump.hpp>
-#include <binoriq/report/escape.hpp>
 #include <binoriq/version.hpp>
+#include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
 
@@ -11,14 +14,11 @@
 #include <system_error>
 #include <filesystem>
 #include <string>
-#include <span>
-#include <array>
-#include <cstddef>
 #include <vector>
 
-//* У build_document два исхода, имена тестов называют исход:
-//* Builds — Document собран;
-//* fails — nullopt и ошибка в ec, кривой вход (код 2)
+//* build_document собирает Document из готового ScanResult. Тесты с настоящим
+//* обходом проверяют путь от дерева до Document, тесты на ScanResult, собранном
+//* руками, проверяют перевод ec в код
 
 namespace {
     namespace fs = std::filesystem;
@@ -26,23 +26,23 @@ namespace {
     using namespace binoriq::test;
 
     using binoriq::report::build_document;
+    using binoriq::report::ReportErrors;
+    using binoriq::report::ScanResult;
+    using binoriq::report::FileError;
+    using binoriq::report::ScanError;
+    using binoriq::report::scan;
     using binoriq::report::dump;
+    using binoriq::report::Document;
+    using binoriq::report::Status;
+    using binoriq::report::Stats;
+    using binoriq::elf::ElfErrors;
+    using binoriq::version;
 
     using std::errc;
 
-    constexpr std::array<std::byte, 4> ELF_MAGIC = {
-        std::byte{0x7F},
-        std::byte{'E'},
-        std::byte{'L'},
-        std::byte{'F'}
-    };
+    class BuildDocumentTest      : public TempDirTest      {};
+    class BuildDocumentPermsTest : public TempDirPermsTest {};
 }
-
-class BuildDocumentTest : public TempDirTest {};
-
-class BuildDocumentPermsTest : public TempDirPermsTest {};
-
-class BuildDocumentRootTest : public TempDirTest {};
 
 //* ok: обход собрал elf и ошибки нет, статус и stats на месте, компонентов нет
 
@@ -55,15 +55,15 @@ TEST_F(BuildDocumentTest, BuildsWithoutErrors)
 
     std::error_code ec;
 
-    const auto document = build_document(path_to_root / "rootfs", "rootfs", ec);
+    const auto scanned = scan(path_to_root / "rootfs", ec);
 
-    ASSERT_TRUE(document.has_value()) << ec.message();
-    EXPECT_FALSE(ec) << ec.message();
-    EXPECT_EQ(*document, (binoriq::report::Document{
-        .scanner_name    = "binoriq",
-        .scanner_version = std::string(binoriq::version()),
+    ASSERT_TRUE(scanned.has_value()) << ec.message();
+
+    const auto document = build_document(*scanned, "rootfs");
+
+    EXPECT_EQ(document, (Document{
         .input           = "rootfs",
-        .status          = binoriq::report::Status::ok,
+        .status          = Status::ok,
         .stats           = { .files_seen = 2, .elf_files = 1, .files_with_errors = 0 },
         .components      = {},
         .file_errors     = {},
@@ -86,16 +86,18 @@ TEST_F(BuildDocumentPermsTest, BuildsSortingEscaped)
 
     std::error_code ec;
 
-    const auto document = build_document(root, "rootfs", ec);
+    const auto scanned = scan(root, ec);
 
-    ASSERT_TRUE(document.has_value()) << ec.message();
-    EXPECT_TRUE(document->status == binoriq::report::Status::partial);
-    EXPECT_EQ(document->file_errors, (std::vector<binoriq::report::FileError>{
-        { .path = "a\\xff", .code = binoriq::report::ErrorCode::permission_denied },
-        { .path = "ab",     .code = binoriq::report::ErrorCode::permission_denied },
+    ASSERT_TRUE(scanned.has_value()) << ec.message();
+
+    const auto document = build_document(*scanned, "rootfs");
+
+    EXPECT_TRUE(document.status == Status::partial);
+    EXPECT_EQ(document.file_errors, (std::vector<FileError>{
+        { .path = "a\\xff", .code = ReportErrors::permission_denied },
+        { .path = "ab",     .code = ReportErrors::permission_denied },
     }));
-    EXPECT_EQ(document->stats, (binoriq::report::Stats{ .files_seen = 2, .elf_files = 0,
-                                                        .files_with_errors = 2 }));
+    EXPECT_EQ(document.stats, (Stats{ .files_seen = 2, .elf_files = 0, .files_with_errors = 2 }));
 }
 
 //* Частичное дерево против полного dump: байтовое сравнение с каноном
@@ -112,15 +114,17 @@ TEST_F(BuildDocumentPermsTest, BuildsWithCanonicalDump)
 
     std::error_code ec;
 
-    const auto document = build_document(root, "rootfs", ec);
+    const auto scanned = scan(root, ec);
 
-    ASSERT_TRUE(document.has_value()) << ec.message();
+    ASSERT_TRUE(scanned.has_value()) << ec.message();
 
-    EXPECT_EQ(dump(*document), R"json({"components":[],"file_errors":[{"code":"permission_denied","message":"permission denied","path":"secret"}],"input":{"path":"rootfs"},"scanner":{"name":"binoriq","version":"0.1.0"},"schema_version":"0.2.1","stats":{"elf_files":1,"files_seen":1,"files_with_errors":1},"status":"partial"}
+    const auto document = build_document(*scanned, "rootfs");
+
+    EXPECT_EQ(dump(document), R"json({"components":[],"file_errors":[{"code":"permission_denied","message":"permission denied","path":"secret"}],"input":{"path":"rootfs"},"scanner":{"name":"binoriq","version":")json" + std::string(version()) + R"json("},"schema_version":"0.2.1","stats":{"elf_files":1,"files_seen":1,"files_with_errors":1},"status":"partial"}
 )json");
 }
 
-//* Random input тоже экранируется (правило 3): input.path как в разделе про escape
+//* input экранируется (правило 3): байт не из UTF-8 становится \xff, кириллица остаётся
 
 TEST_F(BuildDocumentTest, BuildsEscapingInput)
 {
@@ -128,20 +132,52 @@ TEST_F(BuildDocumentTest, BuildsEscapingInput)
 
     std::error_code ec;
 
-    const auto document = build_document(path_to_root / "rootfs", "proшивка\xff root", ec);
+    const auto scanned = scan(path_to_root / "rootfs", ec);
 
-    ASSERT_TRUE(document.has_value()) << ec.message();
-    EXPECT_EQ(document->input, "pro\xd1\x88\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0\\xff root");
+    ASSERT_TRUE(scanned.has_value()) << ec.message();
+
+    const auto document = build_document(*scanned, "proшивка\xff root");
+
+    EXPECT_EQ(document.input, "pro\xd1\x88\xd0\xb8\xd0\xb2\xd0\xba\xd0\xb0\\xff root");
 }
 
-//* Кривой вход: scan уходит наружу, документ тоже не собирается
+//* Перевод ec в код схемы (правило 4.6): код ElfErrors переходит в свой класс
+//* и не растворяется в read_failed
 
-TEST_F(BuildDocumentRootTest, FailsWithMissingRoot)
+TEST(BuildDocumentCodesTest, BuildsMappingElfCode)
 {
-    std::error_code ec;
+    const ScanResult scanned{
+        .files  = { "bin/broken" },
+        .elf    = { "bin/broken" },
+        .errors = { ScanError{ .path = "bin/broken", .ec = ElfErrors::file_parse_failed } },
+        .stats  = { .files_seen = 1, .elf_files = 1, .files_with_errors = 1 },
+    };
 
-    const auto document = build_document(path_to_root / "nowhere", "nowhere", ec);
+    const auto document = build_document(scanned, "fw");
 
-    EXPECT_FALSE(document.has_value());
-    EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
+    EXPECT_EQ(document.file_errors, (std::vector<FileError>{
+        { .path = "bin/broken", .code = ReportErrors::parse_failed },
+    }));
+}
+
+//* Разные ec с одним кодом на одном пути: в выводе одна запись. Иначе
+//* file_errors получил бы дубль, а схема их отклоняет (uniqueItems, правило 2)
+
+TEST(BuildDocumentCodesTest, BuildsMergingSameCodeOnOnePath)
+{
+    const ScanResult scanned{
+        .files  = { "etc/config" },
+        .elf    = {},
+        .errors = {
+            ScanError{ .path = "etc/config", .ec = std::make_error_code(errc::io_error) },
+            ScanError{ .path = "etc/config", .ec = std::make_error_code(errc::no_such_file_or_directory) },
+        },
+        .stats  = { .files_seen = 1, .elf_files = 0, .files_with_errors = 1 },
+    };
+
+    const auto document = build_document(scanned, "fw");
+
+    EXPECT_EQ(document.file_errors, (std::vector<FileError>{
+        { .path = "etc/config", .code = ReportErrors::read_failed },
+    }));
 }
