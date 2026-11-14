@@ -18,15 +18,22 @@
 #include <array>
 #include <span>
 
-//* Два исхода, имена тестов называют исход:
-//* Accepts — чистый ec: открытый Fd, struct stat, позиция pos + nbytes;
-//* Reports — ошибка в ec: пустой Fd, нулевая struct stat, позиция после прочитанного
+//* Имена тестов называют исход:
+//* Accepts — чистый ec: открытый Fd, RegularFile, struct stat, позиция pos + nbytes;
+//* Rejects — nullopt и чистый ec: не обычный файл (только open_regular_file);
+//* Reports — ошибка в ec: пустой Fd, nullopt, нулевая struct stat, позиция после прочитанного
 
 namespace {
     namespace fs = std::filesystem;
 
-    using namespace binoriq::utility;
     using namespace binoriq::test;
+
+    using binoriq::utility::Fd;
+    using binoriq::utility::FileErrors;
+    using binoriq::utility::open_file;
+    using binoriq::utility::open_regular_file;
+    using binoriq::utility::get_file_stat;
+    using binoriq::utility::read_from_file;
 
     using std::errc;
 
@@ -88,6 +95,8 @@ namespace {
             Fd fd;
     };
 
+    class OpenRegularFileTest : public TempDirTest {};
+
     class ReadFromFileTest : public TempDirTest
     {
         protected:
@@ -146,6 +155,71 @@ TEST_F(OpenFileTest, ReportsMissingFile)
     EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
     EXPECT_STREQ(ec.category().name(), "generic") << "По контракту errno лежит в generic_category";
     EXPECT_FALSE(fd) << "Fd открыт, хотя файла нет";
+}
+
+//* Размер берётся из fstat того же дескриптора
+
+TEST_F(OpenRegularFileTest, AcceptsRegularFile)
+{
+    const fs::path path = path_to_root / "file";
+
+    ASSERT_NO_FATAL_FAILURE(create_file(path, std::as_bytes(std::span(PAYLOAD))));
+
+    std::error_code ec;
+
+    const auto file = open_regular_file(path, ec);
+
+    ASSERT_TRUE(file.has_value()) << ec.message();
+    EXPECT_FALSE(ec) << ec.message();
+    EXPECT_TRUE(file->fd) << "Fd закрыт у принятого файла";
+    EXPECT_EQ(file->size, PAYLOAD.size());
+}
+
+//* Канал без писателя: O_NONBLOCK не даёт open ждать, а по типу это не обычный файл
+
+TEST_F(OpenRegularFileTest, RejectsFifo)
+{
+    const fs::path path = path_to_root / "fifo";
+
+    ASSERT_NO_FATAL_FAILURE(create_fifo(path));
+
+    std::error_code ec;
+
+    const auto file = open_regular_file(path, ec);
+
+    EXPECT_FALSE(ec) << ec.message();
+    EXPECT_FALSE(file.has_value()) << "канал принят за обычный файл";
+}
+
+//* Каталог открывается на чтение без ошибки, is_a_directory ставится по типу из fstat
+
+TEST_F(OpenRegularFileTest, ReportsDirectory)
+{
+    const fs::path path = path_to_root / "directory";
+
+    ASSERT_NO_FATAL_FAILURE(create_dir(path));
+
+    std::error_code ec;
+
+    const auto file = open_regular_file(path, ec);
+
+    EXPECT_EQ(ec, errc::is_a_directory) << ec.message();
+    EXPECT_FALSE(file.has_value());
+}
+
+//* O_NOFOLLOW: ссылка в последнем компоненте не открывается, даже на обычный файл
+
+TEST_F(OpenRegularFileTest, ReportsSymlink)
+{
+    ASSERT_NO_FATAL_FAILURE(create_file(path_to_root / "target"));
+    ASSERT_NO_THROW(fs::create_symlink("target", path_to_root / "link"));
+
+    std::error_code ec;
+
+    const auto file = open_regular_file(path_to_root / "link", ec);
+
+    EXPECT_EQ(ec, errc::too_many_symbolic_link_levels) << ec.message();
+    EXPECT_FALSE(file.has_value());
 }
 
 //* Проверяется только тип: остальные поля заполняет ядро
