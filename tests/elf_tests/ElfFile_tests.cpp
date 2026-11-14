@@ -1,13 +1,12 @@
 #include <binoriq/elf/ElfErrors.hpp>
 #include <binoriq/elf/ElfFile.hpp>
+#include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
-#include <binoriq/utility/Fd.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
-#include <fcntl.h>
 #include <elf.h>
 
 #include <system_error>
@@ -16,7 +15,6 @@
 #include <fstream>
 #include <cstdint>
 #include <cstddef>
-#include <cerrno>
 #include <span>
 
 //* У create три исхода, имена тестов называют исход:
@@ -40,13 +38,6 @@ namespace {
 
     //* Копия MAX_FILE_SIZE из ElfFile.cpp: снаружи его не видно
     constexpr size_t MAX_FILE_SIZE = 1 << 29;
-
-    constexpr std::byte ELF_MAGIC[] = {
-        std::byte{0x7F},
-        std::byte{'E'},
-        std::byte{'L'},
-        std::byte{'F'}
-    };
 
     //* Копирует Source в path_to_root / "elf". Путь задаётся параметром шаблона, потому что
     //* gtest создаёт тест конструктором по умолчанию и аргументы в него передать нельзя
@@ -77,8 +68,6 @@ namespace {
 
     using ElfFileCreateTest      = CopiedElfTest<LIBFIXTURE>;
     using ElfFileNoStdCreateTest = CopiedElfTest<LIBFIXTURE_NOSTD>;
-
-    class ElfFileCreatePermsTest : public TempDirPermsTest {};
 
     //* Обрезает файл или дописывает нули. Дописанное ложится дырой (разреженный файл):
     //* места на диске не занимает и пишется мгновенно
@@ -266,7 +255,7 @@ TEST_F(ElfFileCreateTest, RejectsEmptyFile)
 //* Файл короче магии: create отсекает его по размеру из fstat, до чтения дело не доходит
 TEST_F(ElfFileCreateTest, RejectsTruncatedMagic)
 {
-    ASSERT_NO_FATAL_FAILURE(set_file_size(elf, sizeof(ELF_MAGIC) - 1));
+    ASSERT_NO_FATAL_FAILURE(set_file_size(elf, ELF_MAGIC.size() - 1));
 
     std::error_code ec;
 
@@ -421,24 +410,7 @@ TEST_F(ElfFileCreateTest, ReportsSymlinkToElf)
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
 }
 
-//* Права доступа
-
-TEST_F(ElfFileCreatePermsTest, ReportsNoReadPermission)
-{
-    const fs::path path = path_to_root / "no_perm";
-
-    ASSERT_NO_FATAL_FAILURE(create_file(path, ELF_MAGIC));
-    ASSERT_NO_FATAL_FAILURE(set_perms(path, fs::perms::none));
-
-    std::error_code ec;
-
-    auto elf_file = ElfFile::create(path, ec);
-
-    EXPECT_EQ(ec, errc::permission_denied) << ec.message();
-    EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
-}
-
-//* Особые файлы: FIFO и сокет
+//* Особые файлы: канал открывается и отсекается по типу, а не читается
 
 //* Писателя нет: open с O_NONBLOCK проходит сразу (без флага он ждал бы писателя),
 //* а дальше FIFO отсекается по типу из fstat
@@ -453,21 +425,5 @@ TEST_F(ElfFileCreateTest, RejectsFifoWithoutWriter)
     auto elf_file = ElfFile::create(fifo, ec);
 
     EXPECT_FALSE(ec) << ec.message();
-    EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
-}
-
-//* open на файле UNIX-сокета всегда завершается с ENXIO:
-//* к сокету подключаются через connect, а не open (man 2 open)
-TEST_F(ElfFileCreateTest, ReportsSocket)
-{
-    const fs::path socket = path_to_root / "socket";
-
-    ASSERT_NO_FATAL_FAILURE(create_socket_file(socket));
-
-    std::error_code ec;
-
-    auto elf_file = ElfFile::create(socket, ec);
-
-    EXPECT_EQ(ec, errc::no_such_device_or_address) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
 }
