@@ -7,6 +7,7 @@
 
 #include <system_error>
 #include <filesystem>
+#include <optional>
 #include <cstdint>
 #include <cstddef>
 #include <vector>
@@ -15,6 +16,23 @@
 namespace binoriq::utility {
     //* Открывает файл с флагами open(2). При ошибке Fd пустой, errno в ec
     [[nodiscard]] Fd open_file(const std::filesystem::path& path_to_file, int flags, std::error_code& ec);
+
+    //* Открытый обычный файл и его размер по fstat
+    struct RegularFile
+    {
+        Fd          fd;
+        std::size_t size;
+    };
+
+    //* Открывает обычный файл на чтение. Ссылку в последнем компоненте пути не
+    //* открывает (O_NOFOLLOW), канала без писателя не ждёт (O_NONBLOCK). Тип и
+    //* размер берутся у открытого дескриптора, поэтому относятся к тому же файлу.
+    //* Объект: обычный файл, fd открыт.
+    //* nullopt и чистый ec: не обычный файл (канал, сокет, устройство).
+    //* nullopt и ошибка в ec: errno от open или fstat; is_a_directory для каталога;
+    //* too_many_symbolic_link_levels для ссылки в последнем компоненте пути
+    [[nodiscard]] std::optional<RegularFile> open_regular_file(const std::filesystem::path& path_to_file,
+                                                               std::error_code& ec);
 
     //* struct stat открытого файла по fstat. При ошибке структура обнулена, а в ec
     //* bad_file_descriptor для пустого Fd или errno от fstat

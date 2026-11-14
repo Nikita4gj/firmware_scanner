@@ -1,13 +1,16 @@
 #include <binoriq/utility/FileErrors.hpp>
 #include <binoriq/utility/file.hpp>
 
+#include <sys/stat.h>
 #include <unistd.h>
 #include <fcntl.h>
 
 #include <system_error>
 #include <filesystem>
+#include <optional>
 #include <cstdint>
 #include <cstddef>
+#include <utility>
 #include <cerrno>
 #include <vector>
 #include <limits>
@@ -30,6 +33,38 @@ namespace binoriq::utility {
             ec = std::error_code(open_err, std::generic_category());
 
         return fd;
+    }
+
+    std::optional<RegularFile> open_regular_file(const fs::path& path_to_file, std::error_code& ec)
+    {
+        ec.clear();
+
+        //* O_NONBLOCK: open канала без писателя не ждёт.
+        //* O_NOFOLLOW: ссылки не читаются никогда (правило 4.8), даже если файл
+        //* подменили ссылкой уже после обхода
+        constexpr int flags = O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOFOLLOW;
+
+        Fd fd = open_file(path_to_file, flags, ec);
+
+        if(!fd)
+            return std::nullopt;
+
+        const struct stat file_stat = get_file_stat(fd, ec);
+
+        if(ec)
+            return std::nullopt;
+
+        if(S_ISDIR(file_stat.st_mode))
+        {
+            ec = std::make_error_code(std::errc::is_a_directory);
+            return std::nullopt;
+        }
+
+        //* Канал, сокет, устройство: не ошибка, а не тот тип
+        if(!S_ISREG(file_stat.st_mode))
+            return std::nullopt;
+
+        return RegularFile{ .fd = std::move(fd), .size = static_cast<std::size_t>(file_stat.st_size) };
     }
 
     struct stat get_file_stat(const Fd& fd, std::error_code& ec)
