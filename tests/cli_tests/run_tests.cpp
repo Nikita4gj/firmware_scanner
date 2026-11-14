@@ -25,6 +25,8 @@ namespace {
     using binoriq::cli::run;
     using binoriq::version;
 
+    using std::errc;
+
     //* Буфер, в который нельзя записать ни байта: любая запись в поток на нём
     //* заканчивается badbit
     class FullBuf : public std::streambuf
@@ -39,12 +41,6 @@ namespace {
     //* Любой uid, кроме 0: проверка root смотрит только на ноль. Тесты не зависят
     //* от того, кто их запустил
     constexpr uid_t NOT_ROOT = 1000;
-
-    //* Аргументы run: argv без имени программы
-    int run_args(const std::vector<std::string_view>& args, std::ostringstream& out, std::ostringstream& err)
-    {
-        return binoriq::cli::detail::run(args, out, err, NOT_ROOT);
-    }
 
     class RunCliTest      : public TempDirTest      {};
     class RunCliPermsTest : public TempDirPermsTest {};
@@ -62,8 +58,8 @@ TEST_F(RunCliTest, ReportsWrongArgumentCount)
     for(const auto& args : { std::vector<std::string_view>{}, std::vector<std::string_view>{ "a", "b" } })
     {
         EXPECT_EQ(run(args, out, err), 2);
-        EXPECT_TRUE(out.str().empty());
-        EXPECT_FALSE(err.str().empty());
+        EXPECT_THAT(out.str(), ::testing::IsEmpty());
+        EXPECT_THAT(err.str(), ::testing::Not(::testing::IsEmpty()));
     }
 }
 
@@ -77,8 +73,8 @@ TEST_F(RunCliTest, ReportsEmptyArgument)
     const std::vector<std::string_view> args = { "" };
 
     EXPECT_EQ(run(args, out, err), 2);
-    EXPECT_TRUE(out.str().empty());
-    EXPECT_FALSE(err.str().empty());
+    EXPECT_THAT(out.str(), ::testing::IsEmpty());
+    EXPECT_THAT(err.str(), ::testing::Not(::testing::IsEmpty()));
 }
 
 //* От root тот же вход даёт другой вывод, ядру работать нельзя (правило 4.7).
@@ -97,7 +93,7 @@ TEST_F(RunCliTest, ReportsRoot)
     const std::vector<std::string_view> args = { root };
 
     EXPECT_EQ(binoriq::cli::detail::run(args, out, err, 0), 2);
-    EXPECT_TRUE(out.str().empty());
+    EXPECT_THAT(out.str(), ::testing::IsEmpty());
     EXPECT_THAT(err.str(), ::testing::HasSubstr("root"));
 }
 
@@ -110,9 +106,11 @@ TEST_F(RunCliTest, ReportsMissingRoot)
 
     const std::string missing = (path_to_root / "nowhere").string();
 
-    EXPECT_EQ(run_args({ missing }, out, err), 2);
-    EXPECT_TRUE(out.str().empty());
-    EXPECT_FALSE(err.str().empty());
+    const std::vector<std::string_view> args = { missing };
+
+    EXPECT_EQ(binoriq::cli::detail::run(args, out, err, NOT_ROOT), 2);
+    EXPECT_THAT(out.str(), ::testing::IsEmpty());
+    EXPECT_THAT(err.str(), ::testing::Not(::testing::IsEmpty()));
 }
 
 //* ok: чистое дерево, JSON в out ровно одной строкой и код 0
@@ -128,8 +126,10 @@ TEST_F(RunCliTest, PrintsJsonForOkTree)
 
     const std::string root = (path_to_root / "rootfs").string();
 
-    EXPECT_EQ(run_args({ root }, out, err), 0);
-    EXPECT_TRUE(err.str().empty());
+    const std::vector<std::string_view> args = { root };
+
+    EXPECT_EQ(binoriq::cli::detail::run(args, out, err, NOT_ROOT), 0);
+    EXPECT_THAT(err.str(), ::testing::IsEmpty());
 
     EXPECT_EQ(out.str(), R"json({"components":[],"file_errors":[],"input":{"path":")json"
                             + std::string(root) +
@@ -153,12 +153,14 @@ TEST_F(RunCliPermsTest, PrintsJsonForPartialTree)
 
     const std::string root = (path_to_root / "rootfs").string();
 
-    EXPECT_EQ(run_args({ root }, out, err), 1);
-    EXPECT_NE(out.str().find("\"status\":\"partial\""), std::string::npos);
-    EXPECT_NE(out.str().find("\"files_with_errors\":1"), std::string::npos);
+    const std::vector<std::string_view> args = { root };
+
+    EXPECT_EQ(binoriq::cli::detail::run(args, out, err, NOT_ROOT), 1);
+    EXPECT_THAT(out.str(), ::testing::HasSubstr(R"json("status":"partial")json"));
+    EXPECT_THAT(out.str(), ::testing::HasSubstr(R"json("files_with_errors":1)json"));
 
     //* Правило 6: подробности ошибки идут в stderr, путь и текст ОС
-    const std::string details = "secret: " + std::make_error_code(std::errc::permission_denied).message();
+    const std::string details = "secret: " + std::make_error_code(errc::permission_denied).message();
 
     EXPECT_THAT(err.str(), ::testing::HasSubstr(details));
 }
@@ -181,5 +183,5 @@ TEST_F(RunCliTest, ReportsInternalError)
     const std::vector<std::string_view> args = { root };
 
     EXPECT_EQ(binoriq::cli::detail::run(args, out, err, NOT_ROOT), 3);
-    EXPECT_FALSE(err.str().empty());
+    EXPECT_THAT(err.str(), ::testing::Not(::testing::IsEmpty()));
 }

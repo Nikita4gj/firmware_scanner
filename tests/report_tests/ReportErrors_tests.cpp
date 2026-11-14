@@ -21,6 +21,8 @@ namespace {
     using binoriq::elf::ElfErrors;
     using binoriq::utility::FileErrors;
 
+    using std::errc;
+
     //* Все значения ReportErrors: новое значение добавляется и сюда
     constexpr std::array ALL_ERRORS = {
         ReportErrors::read_failed,
@@ -118,11 +120,11 @@ TEST(ReportErrorsTest, ToReportErrorKeepsOwnCategory)
 
 TEST(ReportErrorsTest, ToReportErrorMapsForeignCodes)
 {
-    EXPECT_EQ(to_report_error(std::make_error_code(std::errc::permission_denied)),
+    EXPECT_EQ(to_report_error(std::make_error_code(errc::permission_denied)),
               ReportErrors::permission_denied);
-    EXPECT_EQ(to_report_error(std::make_error_code(std::errc::operation_not_permitted)),
+    EXPECT_EQ(to_report_error(std::make_error_code(errc::operation_not_permitted)),
               ReportErrors::permission_denied);
-    EXPECT_EQ(to_report_error(std::make_error_code(std::errc::io_error)),
+    EXPECT_EQ(to_report_error(std::make_error_code(errc::io_error)),
               ReportErrors::read_failed);
     EXPECT_EQ(to_report_error(ElfErrors::file_parse_failed),
               ReportErrors::parse_failed);
@@ -142,8 +144,8 @@ TEST(ReportErrorsTest, ToReportErrorThrowsOnEmptyErrorCode)
 
 TEST(ReportErrorsTest, EquivalentPermissionDenied)
 {
-    const std::error_code eacces = std::make_error_code(std::errc::permission_denied);
-    const std::error_code eperm  = std::make_error_code(std::errc::operation_not_permitted);
+    const std::error_code eacces = std::make_error_code(errc::permission_denied);
+    const std::error_code eperm  = std::make_error_code(errc::operation_not_permitted);
 
     EXPECT_EQ(eacces, ReportErrors::permission_denied) << eacces;
     EXPECT_EQ(eperm, ReportErrors::permission_denied) << eperm;
@@ -156,11 +158,11 @@ TEST(ReportErrorsTest, EquivalentPermissionDenied)
 TEST(ReportErrorsTest, EquivalentReadFailed)
 {
     const std::array codes = {
-        std::make_error_code(std::errc::io_error),
-        std::make_error_code(std::errc::no_such_file_or_directory),
-        std::make_error_code(std::errc::not_a_directory),
-        std::make_error_code(std::errc::is_a_directory),
-        std::make_error_code(std::errc::too_many_symbolic_link_levels),
+        std::make_error_code(errc::io_error),
+        std::make_error_code(errc::no_such_file_or_directory),
+        std::make_error_code(errc::not_a_directory),
+        std::make_error_code(errc::is_a_directory),
+        std::make_error_code(errc::too_many_symbolic_link_levels),
         std::error_code(FileErrors::file_too_short)
     };
 
@@ -193,10 +195,10 @@ TEST(ReportErrorsTest, EquivalentFromElfErrors)
 TEST(ReportErrorsTest, EquivalentIsExclusive)
 {
     const std::array codes = {
-        std::make_error_code(std::errc::permission_denied),
-        std::make_error_code(std::errc::operation_not_permitted),
-        std::make_error_code(std::errc::io_error),
-        std::make_error_code(std::errc::no_such_file_or_directory),
+        std::make_error_code(errc::permission_denied),
+        std::make_error_code(errc::operation_not_permitted),
+        std::make_error_code(errc::io_error),
+        std::make_error_code(errc::no_such_file_or_directory),
         std::error_code(ElfErrors::file_parse_failed),
         std::error_code(ElfErrors::file_too_large),
         std::error_code(FileErrors::file_too_short)
@@ -218,7 +220,7 @@ TEST(ReportErrorsTest, EquivalentIsExclusive)
 
 TEST(ReportErrorsTest, NeverEquivalentWithoutProducer)
 {
-    const std::error_code io_error = std::make_error_code(std::errc::io_error);
+    const std::error_code io_error = std::make_error_code(errc::io_error);
     const std::error_code parse    = ElfErrors::file_parse_failed;
 
     EXPECT_NE(io_error, ReportErrors::unsupported_format);

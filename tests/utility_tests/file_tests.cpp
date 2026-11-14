@@ -169,8 +169,8 @@ TEST_F(OpenRegularFileTest, AcceptsRegularFile)
 
     const auto file = open_regular_file(path, ec);
 
-    ASSERT_TRUE(file.has_value()) << ec.message();
     EXPECT_FALSE(ec) << ec.message();
+    ASSERT_TRUE(file.has_value()) << ec.message();
     EXPECT_TRUE(file->fd) << "Fd закрыт у принятого файла";
     EXPECT_EQ(file->size, PAYLOAD.size());
 }
@@ -227,7 +227,7 @@ TEST_F(GetFileStatTest, AcceptsStat)
 {
     std::error_code ec;
 
-    auto file_stat = get_file_stat(fd, ec);
+    const auto file_stat = get_file_stat(fd, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_TRUE(S_ISREG(file_stat.st_mode)) << "st_mode = " << file_stat.st_mode;
@@ -237,7 +237,7 @@ TEST_F(GetFileStatTest, AcceptsStatAndClearsStaleErrorCode)
 {
     std::error_code ec = std::make_error_code(errc::permission_denied);
 
-    auto file_stat = get_file_stat(fd, ec);
+    const auto file_stat = get_file_stat(fd, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_TRUE(S_ISREG(file_stat.st_mode)) << "st_mode = " << file_stat.st_mode;
@@ -251,7 +251,7 @@ TEST_F(GetFileStatTest, AcceptsStatAfterRemove)
 
     std::error_code ec;
 
-    auto file_stat = get_file_stat(fd, ec);
+    const auto file_stat = get_file_stat(fd, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_TRUE(S_ISREG(file_stat.st_mode)) << "st_mode = " << file_stat.st_mode;
@@ -265,7 +265,7 @@ TEST_F(GetFileStatTest, ReportsEmptyFd)
 
     std::error_code ec;
 
-    auto file_stat = get_file_stat(fd, ec);
+    const auto file_stat = get_file_stat(fd, ec);
 
     EXPECT_EQ(ec, errc::bad_file_descriptor) << ec.message();
     EXPECT_EQ(file_stat.st_mode, 0u);
@@ -283,7 +283,7 @@ TEST_F(GetFileStatTest, ReportsNotOpenNumber)
 
     std::error_code ec;
 
-    auto file_stat = get_file_stat(not_open, ec);
+    const auto file_stat = get_file_stat(not_open, ec);
     not_open.release();
 
     EXPECT_EQ(ec, errc::bad_file_descriptor) << ec.message();

@@ -51,8 +51,10 @@ TEST_F(HasElfMagicTest, AcceptsMagicOnly)
 
     std::error_code ec;
 
-    EXPECT_TRUE(has_elf_magic(path, ec)) << "магия 7F 45 4C 46 должна опознаваться";
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_FALSE(ec) << ec.message();
+    EXPECT_TRUE(is_elf) << "магия 7F 45 4C 46 должна опознаваться";
 }
 
 TEST_F(HasElfMagicTest, AcceptsMagicBeyondHead)
@@ -63,8 +65,10 @@ TEST_F(HasElfMagicTest, AcceptsMagicBeyondHead)
 
     std::error_code ec;
 
-    EXPECT_TRUE(has_elf_magic(path, ec)) << "libfixture.so начинается с ELF-магии";
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_FALSE(ec) << ec.message();
+    EXPECT_TRUE(is_elf) << "libfixture.so начинается с ELF-магии";
 }
 
 //* Не ELF: короткий файл и не-магия. Это нормальный ход, ошибки не быть
@@ -77,8 +81,10 @@ TEST_F(HasElfMagicTest, RejectsEmptyFile)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path, ec));
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_FALSE(ec) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 
 TEST_F(HasElfMagicTest, RejectsThreeBytesOfMagic)
@@ -89,8 +95,10 @@ TEST_F(HasElfMagicTest, RejectsThreeBytesOfMagic)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path, ec));
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_FALSE(ec) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 
 TEST_F(HasElfMagicTest, RejectsBrokenMagic)
@@ -101,8 +109,10 @@ TEST_F(HasElfMagicTest, RejectsBrokenMagic)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path, ec));
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_FALSE(ec) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 
 //* Канал не обычный файл: он отсекается по типу из fstat и не читается. Исход
@@ -116,8 +126,10 @@ TEST_F(HasElfMagicTest, RejectsFifoWithoutWriter)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path, ec));
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_FALSE(ec) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 
 //* Каталог открывается на чтение без ошибки, is_a_directory ставится по типу из fstat
@@ -130,8 +142,10 @@ TEST_F(HasElfMagicTest, ReportsDirectory)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path, ec));
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_EQ(ec, errc::is_a_directory) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 
 //* Ссылки не читаются никогда, даже последний компонент (правило 4.8)
@@ -144,8 +158,10 @@ TEST_F(HasElfMagicTest, ReportsSymlinkAtFinalComponent)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path_to_root / "link", ec));
+    const bool is_elf = has_elf_magic(path_to_root / "link", ec);
+
     EXPECT_EQ(ec, errc::too_many_symbolic_link_levels) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 
 //* Отсутствующий файл: ошибка открытия
@@ -156,7 +172,9 @@ TEST_F(HasElfMagicTest, ReportsMissingFile)
 
     std::error_code ec;
 
-    EXPECT_FALSE(has_elf_magic(path, ec));
+    const bool is_elf = has_elf_magic(path, ec);
+
     EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
+    EXPECT_FALSE(is_elf);
 }
 

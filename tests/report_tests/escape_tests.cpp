@@ -15,7 +15,6 @@
 #include <tuple>
 
 namespace {
-    using binoriq::report::Match;
     using binoriq::report::MATCH_LIMIT;
     using binoriq::report::MAX_UNIT_LENGTH;
     using binoriq::report::escape;
@@ -73,7 +72,7 @@ namespace {
             //* at, а не []: у константного json [] на отсутствующем ключе — UB,
             //* а at бросает out_of_range, наследника json::exception
             for(const auto& entry : doc)
-                params.push_back({ 
+                params.emplace_back(VectorParam{
                                     .name      = entry.at("name"),
                                     .input_hex = entry.at("input_hex"),
                                     .expected  = entry.at("expected") });
@@ -134,7 +133,7 @@ INSTANTIATE_TEST_SUITE_P(Vectors, EscapeVectorTest,
 
 TEST(EscapeTest, VectorFileLoads)
 {
-    ASSERT_FALSE(vectors().params.empty())
+    ASSERT_THAT(vectors().params, ::testing::Not(::testing::IsEmpty()))
         << BINORIQ_ESCAPE_VECTORS << ": " << vectors().error << ", тесты-векторы работают впустую";
 }
 
@@ -142,7 +141,7 @@ TEST(EscapeTest, VectorFileLoads)
 
 TEST(EscapeTruncatedTest, CutsAtLimit)
 {
-    const Match match = escape_truncated(std::string(MATCH_TEST_LIMIT + 100, 'a'), MATCH_TEST_LIMIT);
+    const auto match = escape_truncated(std::string(MATCH_TEST_LIMIT + 100, 'a'), MATCH_TEST_LIMIT);
 
     ASSERT_TRUE(match.truncated) << "обрезка не отмечена";
     EXPECT_THAT(match.text, ::testing::AllOf(
@@ -155,7 +154,7 @@ TEST(EscapeTruncatedTest, ExactLimitFits)
 {
     //* MATCH_TEST_LIMIT / 4 байт 0xff дают столько же записей \xff по 4 символа
     constexpr std::size_t RECORD_COUNT = MATCH_TEST_LIMIT / 4;
-    const Match match = escape_truncated(
+    const auto match = escape_truncated(
                     std::string(RECORD_COUNT, '\xff'), MATCH_TEST_LIMIT);
 
     ASSERT_FALSE(match.truncated) << "обрезало, хотя всё влезает";
@@ -164,7 +163,7 @@ TEST(EscapeTruncatedTest, ExactLimitFits)
 
 TEST(EscapeTruncatedTest, DefaultLimitIsMatchLimit)
 {
-    const Match match = escape_truncated(std::string(MATCH_LIMIT * 2, 'a'));
+    const auto match = escape_truncated(std::string(MATCH_LIMIT * 2, 'a'));
 
     ASSERT_TRUE(match.truncated) << "обрезка не отмечена";
     EXPECT_THAT(match.text, ::testing::AllOf(
@@ -178,7 +177,7 @@ TEST(EscapeTruncatedTest, CutsWholeRecord)
     constexpr std::size_t RECORD_COUNT = MATCH_TEST_LIMIT / 4;
 
     //* На одну запись больше, чем влезает: последняя \xff добавляется целиком или никак
-    const Match match = escape_truncated(std::string(RECORD_COUNT + 1, '\xff'), MATCH_TEST_LIMIT);
+    const auto match = escape_truncated(std::string(RECORD_COUNT + 1, '\xff'), MATCH_TEST_LIMIT);
 
     ASSERT_TRUE(match.truncated) << "обрезка не отмечена";
     EXPECT_EQ(match.text, repeated("\\xff", RECORD_COUNT));
@@ -190,7 +189,7 @@ TEST(EscapeTruncatedTest, CountsCodepointsNotBytes)
 
     //* Кириллическая «ж» занимает 2 байта на кодовую точку. Байтов больше предела,
     //* а кодовых точек меньше: обрезки нет, если считаются точки, а не байты
-    const Match match = escape_truncated(repeated("ж", LETTER_COUNT), MATCH_TEST_LIMIT);
+    const auto match = escape_truncated(repeated("ж", LETTER_COUNT), MATCH_TEST_LIMIT);
 
     ASSERT_FALSE(match.truncated) << "обрезало, хотя всё влезает";
     EXPECT_EQ(match.text, repeated("ж", LETTER_COUNT));
@@ -221,7 +220,7 @@ TEST(EscapeTruncatedTest, ThrowsOnLimitBelowLongestUnit)
 
 TEST(EscapeTruncatedTest, FitsLongestUnitAtMinimalLimit)
 {
-    const Match match = escape_truncated("\xe2\x80\xa8" "x", MAX_UNIT_LENGTH);
+    const auto match = escape_truncated("\xe2\x80\xa8" "x", MAX_UNIT_LENGTH);
 
     ASSERT_TRUE(match.truncated) << "обрезка не отмечена";
     EXPECT_EQ(match.text, "\\xe2\\x80\\xa8");
@@ -232,7 +231,7 @@ TEST(EscapeTruncatedTest, CutsBeforeLineSeparator)
     //* MATCH_TEST_LIMIT - 11 символов, дальше U+2028: он занимает целиком 12 символов и уже не влезает
     const std::string raw = std::string(MATCH_TEST_LIMIT - 11, 'a') + "\xe2\x80\xa8" + "x";
 
-    const Match match = escape_truncated(raw, MATCH_TEST_LIMIT);
+    const auto match = escape_truncated(raw, MATCH_TEST_LIMIT);
 
     ASSERT_TRUE(match.truncated) << "обрезка не отмечена";
     EXPECT_THAT(match.text, ::testing::AllOf(
@@ -247,7 +246,7 @@ TEST(EscapeTruncatedTest, WithoutCutMatchesEscape)
     //* Предел с запасом ×4: даже если каждый байт станет \xNN, строка влезает целиком
     const std::string raw = "usr/share\x7fж\xff\x1b\\<.t";
 
-    const Match match = escape_truncated(raw, raw.size() * 4);
+    const auto match = escape_truncated(raw, raw.size() * 4);
 
     ASSERT_FALSE(match.truncated) << "обрезало, хотя запаса хватает";
     EXPECT_EQ(match.text, escape(raw));
@@ -257,7 +256,7 @@ TEST(EscapeTruncatedTest, WithoutCutMatchesEscape)
 
 TEST(SymbolSetMatchTest, DedupsAndSortsByteOrder)
 {
-    auto match = symbol_set_match(
+    const auto match = symbol_set_match(
         { "lib/x", "lib-old", "z", "\xd0\xb0", "lib-old" });
 
     ASSERT_TRUE(match.has_value()) << "symbol_set_match вернул nullopt";
@@ -279,7 +278,7 @@ TEST(SymbolSetMatchTest, CutsByWholeNames)
                                + "\n" + std::string(LETTER_COUNT, 'c') + "\n" + std::string(LETTER_COUNT, 'd')
                                + "\n" + std::string(LETTER_COUNT, 'e');
 
-    auto match = symbol_set_match(names, MATCH_TEST_LIMIT);
+    const auto match = symbol_set_match(names, MATCH_TEST_LIMIT);
 
     ASSERT_TRUE(match.has_value()) << "symbol_set_match вернул nullopt";
 
@@ -292,10 +291,10 @@ TEST(SymbolSetMatchTest, FirstNameCutByUnits)
     //* Влезает лишь часть первого имени: режется по единицам, как обычный match
     const std::string raw(MATCH_TEST_LIMIT + 20, '\xff');
 
-    auto match = symbol_set_match({ raw }, MATCH_TEST_LIMIT);
+    const auto match = symbol_set_match({ raw }, MATCH_TEST_LIMIT);
     ASSERT_TRUE(match.has_value()) << "symbol_set_match вернул nullopt";
 
-    const Match match_direct    = escape_truncated(raw, MATCH_TEST_LIMIT);
+    const auto match_direct = escape_truncated(raw, MATCH_TEST_LIMIT);
 
     ASSERT_TRUE(match->truncated) << "обрезка не отмечена";
     EXPECT_EQ(match, match_direct);
@@ -303,14 +302,14 @@ TEST(SymbolSetMatchTest, FirstNameCutByUnits)
 
 TEST(SymbolSetMatchTest, WithoutNames)
 {
-    auto match = symbol_set_match({});
+    const auto match = symbol_set_match({});
 
     EXPECT_FALSE(match.has_value()) << "вернул match, хотя имён нет";
 }
 
 TEST(SymbolSetMatchTest, EmptyNames)
 {
-    auto match = symbol_set_match({"", "", ""});
+    const auto match = symbol_set_match({"", "", ""});
 
     EXPECT_FALSE(match.has_value()) << "вернул match, хотя все имена пустые";
 }
@@ -323,7 +322,7 @@ TEST(SymbolSetMatchTest, ThrowsOnLimitBelowLongestUnitWithoutNames)
 
 TEST(SymbolSetMatchTest, HalfEmptyNames)
 {
-    auto match = symbol_set_match(
+    const auto match = symbol_set_match(
                             {"lib2.so", "", "lib1.so", ""},
                             MATCH_TEST_LIMIT);
 

@@ -62,13 +62,13 @@ TEST_F(ScanCollectsTest, CollectsFilesAndElfs)
 
     const auto result = scan(path_to_root, ec);
 
-    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_FALSE(ec) << ec.message();
+    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_EQ(result->files, (std::vector<std::string>{ "bin/one", "bin/two", "lib-old/x.so",
                                                         "lib/x.so", "readme.txt" }))
         << "по байтам: 'lib-old' раньше 'lib'";
     EXPECT_EQ(result->elf, (std::vector<std::string>{ "bin/one", "lib-old/x.so", "lib/x.so" }));
-    EXPECT_TRUE(result->errors.empty());
+    EXPECT_THAT(result->errors, ::testing::IsEmpty());
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 5, .elf_files = 3, .files_with_errors = 0 }));
 }
 
@@ -83,6 +83,7 @@ TEST_F(ScanCollectsTest, RecognizesRealElf)
 
     const auto result = scan(path_to_root, ec);
 
+    EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_EQ(result->elf, (std::vector<std::string>{ "libfixture.so" }));
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 2, .elf_files = 1, .files_with_errors = 0 }));
@@ -100,11 +101,11 @@ TEST_F(ScanCollectsTest, SkipsSymlinkAndFifo)
 
     const auto result = scan(path_to_root, ec);
 
-    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_FALSE(ec) << ec.message();
-    EXPECT_TRUE(result->files.empty());
-    EXPECT_TRUE(result->elf.empty());
-    EXPECT_TRUE(result->errors.empty());
+    ASSERT_TRUE(result.has_value()) << ec.message();
+    EXPECT_THAT(result->files, ::testing::IsEmpty());
+    EXPECT_THAT(result->elf, ::testing::IsEmpty());
+    EXPECT_THAT(result->errors, ::testing::IsEmpty());
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 0, .elf_files = 0, .files_with_errors = 0 }));
 }
 
@@ -121,10 +122,10 @@ TEST_F(ScanPermsTest, CollectsLockedDirectory)
 
     const auto result = scan(path_to_root, ec);
 
-    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_FALSE(ec) << ec.message();
+    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_EQ(result->files, (std::vector<std::string>{ "top.txt" }));
-    EXPECT_TRUE(result->elf.empty());
+    EXPECT_THAT(result->elf, ::testing::IsEmpty());
     EXPECT_EQ(result->errors, (std::vector<ScanError>{
                                   { .path = "secret", .ec = std::make_error_code(errc::permission_denied) } }));
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 1, .elf_files = 0, .files_with_errors = 1 }));
@@ -141,10 +142,10 @@ TEST_F(ScanPermsTest, CollectsLockedFile)
 
     const auto result = scan(path_to_root, ec);
 
-    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_FALSE(ec) << ec.message();
+    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_EQ(result->files, (std::vector<std::string>{ "locked" }));
-    EXPECT_TRUE(result->elf.empty());
+    EXPECT_THAT(result->elf, ::testing::IsEmpty());
     EXPECT_EQ(result->errors, (std::vector<ScanError>{
                                   { .path = "locked", .ec = std::make_error_code(errc::permission_denied) } }));
     EXPECT_EQ(result->stats, (Stats{ .files_seen = 1, .elf_files = 0, .files_with_errors = 1 }));
@@ -166,8 +167,8 @@ TEST_F(ScanPermsTest, CollectsWhenOrdersMismatch)
 
     const auto result = scan(path_to_root, ec);
 
-    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_FALSE(ec) << ec.message();
+    ASSERT_TRUE(result.has_value()) << ec.message();
     EXPECT_EQ(result->files, (std::vector<std::string>{ "a-b/notelf", "a/elffile.so" }))
         << "по байтам: '-' раньше '/'";
     EXPECT_EQ(result->elf, (std::vector<std::string>{ "a/elffile.so" }));
@@ -186,8 +187,8 @@ TEST_F(ScanRootTest, FailsWithMissingRoot)
 
     const auto result = scan(root, ec);
 
-    EXPECT_FALSE(result.has_value());
     EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
+    EXPECT_FALSE(result.has_value());
 }
 
 //* Корень-файл: не каталог
@@ -202,8 +203,8 @@ TEST_F(ScanRootTest, FailsWithRootFile)
 
     const auto result = scan(root, ec);
 
-    EXPECT_FALSE(result.has_value());
     EXPECT_EQ(ec, errc::not_a_directory) << ec.message();
+    EXPECT_FALSE(result.has_value());
 }
 
 //* Закрытый корень не читается
@@ -217,6 +218,6 @@ TEST_F(ScanRootPermsTest, FailsWithLockedRoot)
 
     const auto result = scan(path_to_root / "rootfs", ec);
 
-    EXPECT_FALSE(result.has_value());
     EXPECT_EQ(ec, errc::permission_denied) << ec.message();
+    EXPECT_FALSE(result.has_value());
 }

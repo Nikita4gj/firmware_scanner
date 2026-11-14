@@ -98,7 +98,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfFile)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_TRUE(elf_file.has_value()) << ec.message();
@@ -108,7 +108,7 @@ TEST_F(ElfFileCreateTest, AcceptsLibfixtureNeeded)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(elf_file.has_value()) << ec.message();
@@ -119,7 +119,7 @@ TEST_F(ElfFileCreateTest, AcceptsLibfixtureSoname)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(elf_file.has_value()) << ec.message();
@@ -130,7 +130,7 @@ TEST_F(ElfFileCreateTest, AcceptsLibfixtureExports)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     const auto expected_exports = ElfFile::exports_t{
         {"fixture_add", "FIXTURE_1.0"},
@@ -149,7 +149,7 @@ TEST_F(ElfFileCreateTest, AcceptsLibfixtureImports)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     const auto expected_imports = ElfFile::imports_t{
         {"__cxa_finalize", "GLIBC_2.2.5"},
@@ -165,7 +165,7 @@ TEST_F(ElfFileNoStdCreateTest, AcceptsNostdNeeded)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(elf_file.has_value()) << ec.message();
@@ -176,7 +176,7 @@ TEST_F(ElfFileNoStdCreateTest, AcceptsNostdSoname)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(elf_file.has_value()) << ec.message();
@@ -187,7 +187,7 @@ TEST_F(ElfFileNoStdCreateTest, AcceptsNostdExports)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     const auto expected_exports = ElfFile::exports_t{
         {"fixture_add", std::string(ElfFile::NO_VERSION)},
@@ -206,7 +206,7 @@ TEST_F(ElfFileNoStdCreateTest, AcceptsNostdImports)
 {
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(elf_file.has_value()) << ec.message();
@@ -217,7 +217,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfAndClearsStaleErrorCode)
 {
     std::error_code ec = std::make_error_code(errc::permission_denied);
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_TRUE(elf_file.has_value()) << ec.message();
@@ -231,7 +231,7 @@ TEST_F(ElfFileCreateTest, AcceptsElfAndKeepsPathAsGiven)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(elf_file.has_value()) << ec.message();
@@ -246,7 +246,7 @@ TEST_F(ElfFileCreateTest, RejectsEmptyFile)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -259,7 +259,7 @@ TEST_F(ElfFileCreateTest, RejectsTruncatedMagic)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -281,7 +281,7 @@ TEST_F(ElfFileCreateTest, RejectsAlmostElfMagic)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -295,7 +295,7 @@ TEST_F(ElfFileCreateTest, RejectsNonElfFile)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -310,7 +310,7 @@ TEST_F(ElfFileCreateTest, ReportsFileTooLarge)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_EQ(ec, ElfErrors::file_too_large) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -326,7 +326,7 @@ TEST_F(ElfFileCreateTest, ReportsMagicOnly)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_EQ(ec, ElfErrors::file_parse_failed) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -340,7 +340,7 @@ TEST_F(ElfFileCreateTest, ReportsHeaderWithoutSegments)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_EQ(ec, ElfErrors::file_parse_failed) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -359,7 +359,7 @@ TEST_F(ElfFileCreateTest, ReportsDynamicSegmentWithoutEntries)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(elf, ec);
+    const auto elf_file = ElfFile::create(elf, ec);
 
     EXPECT_EQ(ec, ElfErrors::file_parse_failed) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -373,7 +373,7 @@ TEST_F(ElfFileCreateTest, ReportsMissingFile)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_EQ(ec, errc::no_such_file_or_directory) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -388,7 +388,7 @@ TEST_F(ElfFileCreateTest, ReportsDirectory)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_EQ(ec, errc::is_a_directory) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -404,7 +404,7 @@ TEST_F(ElfFileCreateTest, ReportsSymlinkToElf)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(path, ec);
+    const auto elf_file = ElfFile::create(path, ec);
 
     EXPECT_EQ(ec, errc::too_many_symbolic_link_levels) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";
@@ -422,7 +422,7 @@ TEST_F(ElfFileCreateTest, RejectsFifoWithoutWriter)
 
     std::error_code ec;
 
-    auto elf_file = ElfFile::create(fifo, ec);
+    const auto elf_file = ElfFile::create(fifo, ec);
 
     EXPECT_FALSE(ec) << ec.message();
     EXPECT_FALSE(elf_file.has_value()) << "create вернул объект, хотя не должен";

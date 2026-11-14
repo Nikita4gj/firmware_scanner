@@ -3,7 +3,11 @@
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 
+namespace {
+    using binoriq::version;
+}
+
 TEST(VersionTest, IsNotEmpty)
 {
-    EXPECT_THAT(binoriq::version(), ::testing::Not(::testing::IsEmpty()));
+    EXPECT_THAT(version(), ::testing::Not(::testing::IsEmpty()));
 }
