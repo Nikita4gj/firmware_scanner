@@ -22,6 +22,12 @@ namespace {
 
     using namespace binoriq::test;
 
+    using binoriq::walk::WalkResult;
+    using binoriq::walk::WalkError;
+    using binoriq::walk::Errors;
+    using binoriq::walk::Files;
+    using binoriq::walk::list_files;
+
     using std::errc;
 
     struct LockedDir
@@ -40,8 +46,8 @@ namespace {
         void (*build)(const FolderParam* const self);   //* Функция, которая строит корень и особые объекты случая.
                                                         //* locked_dirs и expected_files фикстура создаёт после неё
 
-        binoriq::walk::Files  expected_files;             //* Ожидаемый вывод файлов
-        binoriq::walk::Errors expected_errors;            //* Ожидаемые ошибки
+        Files  expected_files;                          //* Ожидаемый вывод файлов
+        Errors expected_errors;                         //* Ожидаемые ошибки
 
         void set_up(const fs::path& base)
         {
@@ -56,7 +62,7 @@ namespace {
 
             std::ranges::for_each(locked_dirs,     base_add, &LockedDir::path);
             std::ranges::for_each(expected_files,  base_add);
-            std::ranges::for_each(expected_errors, base_add, &binoriq::walk::WalkError::path);
+            std::ranges::for_each(expected_errors, base_add, &WalkError::path);
 
             ASSERT_NO_FATAL_FAILURE(build(this));
 
@@ -103,10 +109,10 @@ namespace {
             }
 
             //* Порядок обхода не задан: сравнивается состав без учёта порядка
-            void check_output(const binoriq::walk::WalkResult& res)
+            void check_output(const WalkResult& result)
             {
-                EXPECT_THAT(res.files,  ::testing::UnorderedElementsAreArray(folder_params_.expected_files));
-                EXPECT_THAT(res.errors, ::testing::UnorderedElementsAreArray(folder_params_.expected_errors));
+                EXPECT_THAT(result.files,  ::testing::UnorderedElementsAreArray(folder_params_.expected_files));
+                EXPECT_THAT(result.errors, ::testing::UnorderedElementsAreArray(folder_params_.expected_errors));
             }
 
         private:
@@ -118,9 +124,9 @@ namespace {
 
 TEST_P(ListFilesTest, MatchesExpected)
 {
-    const auto res = binoriq::walk::list_files(path_to_root);
+    const auto result = list_files(path_to_root);
 
-    check_output(res);
+    check_output(result);
 }
 
 //* Корень обхода
@@ -345,7 +351,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_dir(self->path_to_root));
 
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(self->expected_errors, create_dir,
-                                                          &binoriq::walk::WalkError::path));
+                                                          &WalkError::path));
 
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "lib/libc.so"));
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "usr/bin/opkg"));
@@ -364,7 +370,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
 
             //* Каждая ожидаемая ошибка здесь подкаталог внутри www
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(self->expected_errors, create_dir,
-                                                          &binoriq::walk::WalkError::path));
+                                                          &WalkError::path));
 
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "www/cgi-bin/luci"));
         },
@@ -380,7 +386,7 @@ const std::vector<FolderParam> PERMISSION_CASES{
             ASSERT_NO_FATAL_FAILURE(create_dir(self->path_to_root));
 
             ASSERT_NO_FATAL_FAILURE(std::ranges::for_each(self->expected_errors, create_dir,
-                                                          &binoriq::walk::WalkError::path));
+                                                          &WalkError::path));
 
             ASSERT_NO_FATAL_FAILURE(create_file(self->path_to_root / "sbin/dropbear"));
         },
