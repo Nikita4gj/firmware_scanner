@@ -1,0 +1,684 @@
+[
+  {
+    "name": "soname_range",
+    "about": "номер 1.1 есть в versions: диапазон",
+    "soname": "libssl.so.1.1",
+    "soname_offset": 177,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "openssl",
+        "confidence": "medium",
+        "version_range": {
+          "min": "1.1.0",
+          "max": "1.1.1w"
+        },
+        "kind": "soname",
+        "offset": 177,
+        "match": "libssl.so.1.1",
+        "signature_id": "ssl-soname"
+      }
+    ]
+  },
+  {
+    "name": "soname_unknown_abi",
+    "about": "номера 3 нет в versions: диапазона нет",
+    "soname": "libssl.so.3",
+    "soname_offset": 40,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "openssl",
+        "confidence": "medium",
+        "version_range": null,
+        "kind": "soname",
+        "offset": 40,
+        "match": "libssl.so.3",
+        "signature_id": "ssl-soname"
+      }
+    ]
+  },
+  {
+    "name": "soname_three_parts",
+    "about": "номер из трёх частей",
+    "soname": "libssl.so.1.0.0",
+    "soname_offset": 40,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "openssl",
+        "confidence": "medium",
+        "version_range": null,
+        "kind": "soname",
+        "offset": 40,
+        "match": "libssl.so.1.0.0",
+        "signature_id": "ssl-soname"
+      }
+    ]
+  },
+  {
+    "name": "soname_suffix",
+    "about": "шаблон совпадает только со всем SONAME",
+    "soname": "libssl.so.1.1.bak",
+    "soname_offset": 40,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": []
+  },
+  {
+    "name": "soname_prefix",
+    "about": "и с начала тоже",
+    "soname": "xlibssl.so.1.1",
+    "soname_offset": 40,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": []
+  },
+  {
+    "name": "soname_not_ascii",
+    "about": "байт не из ASCII в SONAME: шаблон не совпадает",
+    "soname": "libssl.so.1.1\\xff",
+    "soname_offset": 40,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": []
+  },
+  {
+    "name": "symbols_medium",
+    "about": "7 из 8 имён: medium",
+    "soname": null,
+    "soname_offset": null,
+    "exports": [
+      "adler32",
+      "crc32",
+      "deflate",
+      "deflateEnd",
+      "inflate",
+      "inflateEnd",
+      "uncompress"
+    ],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "zlib",
+        "confidence": "medium",
+        "version_range": null,
+        "kind": "symbol_set",
+        "offset": null,
+        "match": "adler32\ncrc32\ndeflate\ndeflateEnd\ninflate\ninflateEnd\nuncompress",
+        "signature_id": "z-symbols"
+      }
+    ]
+  },
+  {
+    "name": "symbols_low",
+    "about": "4 из 8: low",
+    "soname": null,
+    "soname_offset": null,
+    "exports": [
+      "\\xffbad",
+      "adler32",
+      "crc32",
+      "deflate",
+      "deflateEnd",
+      "malloc"
+    ],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "zlib",
+        "confidence": "low",
+        "version_range": null,
+        "kind": "symbol_set",
+        "offset": null,
+        "match": "adler32\ncrc32\ndeflate\ndeflateEnd",
+        "signature_id": "z-symbols"
+      }
+    ]
+  },
+  {
+    "name": "symbols_below",
+    "about": "3 из 8: ниже порога low, находки нет",
+    "soname": null,
+    "soname_offset": null,
+    "exports": [
+      "adler32",
+      "crc32",
+      "deflate"
+    ],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": []
+  },
+  {
+    "name": "symbols_all_high_absent",
+    "about": "все 8, порога high нет: medium",
+    "soname": null,
+    "soname_offset": null,
+    "exports": [
+      "adler32",
+      "crc32",
+      "deflate",
+      "deflateEnd",
+      "inflate",
+      "inflateEnd",
+      "uncompress",
+      "zlibVersion"
+    ],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "zlib",
+        "confidence": "medium",
+        "version_range": null,
+        "kind": "symbol_set",
+        "offset": null,
+        "match": "adler32\ncrc32\ndeflate\ndeflateEnd\ninflate\ninflateEnd\nuncompress\nzlibVersion",
+        "signature_id": "z-symbols"
+      }
+    ]
+  },
+  {
+    "name": "both",
+    "about": "SONAME и набор имён в одном файле: сначала SONAME",
+    "soname": "libssl.so.1.1",
+    "soname_offset": 9,
+    "exports": [
+      "adler32",
+      "crc32",
+      "deflate",
+      "deflateEnd",
+      "inflate"
+    ],
+    "sonames": [
+      {
+        "id": "ssl-soname",
+        "name": "openssl",
+        "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+        "confidence": "medium",
+        "versions": {
+          "1.1": {
+            "min": "1.1.0",
+            "max": "1.1.1w"
+          }
+        }
+      }
+    ],
+    "symbol_sets": [
+      {
+        "id": "z-symbols",
+        "name": "zlib",
+        "symbols": [
+          "adler32",
+          "crc32",
+          "deflate",
+          "deflateEnd",
+          "inflate",
+          "inflateEnd",
+          "uncompress",
+          "zlibVersion"
+        ],
+        "min_match": {
+          "medium": 7,
+          "low": 4
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "openssl",
+        "confidence": "medium",
+        "version_range": {
+          "min": "1.1.0",
+          "max": "1.1.1w"
+        },
+        "kind": "soname",
+        "offset": 9,
+        "match": "libssl.so.1.1",
+        "signature_id": "ssl-soname"
+      },
+      {
+        "name": "zlib",
+        "confidence": "low",
+        "version_range": null,
+        "kind": "symbol_set",
+        "offset": null,
+        "match": "adler32\ncrc32\ndeflate\ndeflateEnd\ninflate",
+        "signature_id": "z-symbols"
+      }
+    ]
+  },
+  {
+    "name": "symbols_truncated",
+    "about": "имена не влезают в 512 символов: обрезка по целым именам",
+    "soname": null,
+    "soname_offset": null,
+    "exports": [
+      "f00_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f01_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f02_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f03_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f04_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f05_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f06_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f07_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f08_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f09_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f10_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f11_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f12_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f13_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f14_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f15_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f16_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f17_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f18_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "f19_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ],
+    "sonames": [],
+    "symbol_sets": [
+      {
+        "id": "long-symbols",
+        "name": "long",
+        "symbols": [
+          "f00_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f01_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f02_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f03_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f04_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f05_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f06_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f07_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f08_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f09_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f10_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f11_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f12_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f13_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f14_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f15_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f16_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f17_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f18_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "f19_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        ],
+        "min_match": {
+          "low": 1
+        }
+      }
+    ],
+    "hits": [
+      {
+        "name": "long",
+        "confidence": "low",
+        "version_range": null,
+        "kind": "symbol_set",
+        "offset": null,
+        "match": "f00_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf01_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf02_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf03_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf04_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf05_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf06_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf07_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf08_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf09_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\nf10_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "signature_id": "long-symbols",
+        "match_truncated": true
+      }
+    ]
+  },
+  {
+    "name": "soname_truncated",
+    "about": "SONAME длиннее 512 символов: match обрезан, offset прежний",
+    "soname": "libaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.so",
+    "soname_offset": 5,
+    "exports": [],
+    "sonames": [
+      {
+        "id": "long-soname",
+        "name": "long",
+        "pattern": "lib([a]+)\\.so",
+        "confidence": "low",
+        "versions": {}
+      }
+    ],
+    "symbol_sets": [],
+    "hits": [
+      {
+        "name": "long",
+        "confidence": "low",
+        "version_range": null,
+        "kind": "soname",
+        "offset": 5,
+        "match": "libaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "signature_id": "long-soname",
+        "match_truncated": true
+      }
+    ]
+  }
+]

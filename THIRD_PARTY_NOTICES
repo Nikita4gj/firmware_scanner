@@ -477,6 +477,16 @@ SOFTWARE.
 
 
 --------------------------------------------------------------------------------
+PCRE2 10.45
+https://github.com/PCRE2Project/pcre2
+Лицензия: BSD-3-Clause WITH PCRE2-exception
+
+Поиск строк версий L2 (правило 9). Собирается статической библиотекой,
+только 8-битная, с JIT и без Unicode, и входит в binoriq_core и binoriq_cli.
+Исходники в репозитории не хранятся, CMake скачивает архив релиза при сборке
+через FetchContent (src/CMakeLists.txt).
+
+--------------------------------------------------------------------------------
 pytest 9.1.1
 https://github.com/pytest-dev/pytest
 Лицензия: MIT
@@ -540,3 +550,23 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+--------------------------------------------------------------------------------
+jsonschema 4.26.0
+https://github.com/python-jsonschema/jsonschema
+Лицензия: MIT
+
+Проверяет в тестах эталона на Python (reference/), что вывод проходит
+docs/output-schema/schema.json. В поставляемые бинарники не входит.
+Исходники в репозитории не хранятся, uv ставит пакет в reference/.venv
+по reference/uv.lock.
+
+--------------------------------------------------------------------------------
+lief 1.0.0
+https://pypi.org/project/lief/
+Лицензия: Apache-2.0
+
+Python-пакет того же LIEF, что собирается в ядро (раздел LIEF выше). Разбирает
+ELF в эталоне на Python (reference/), чтобы разбор совпал с C++. В поставляемые
+бинарники не входит. Исходники в репозитории не хранятся, uv ставит пакет
+в reference/.venv по reference/uv.lock.

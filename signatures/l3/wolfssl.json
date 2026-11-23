@@ -1,0 +1,45 @@
+{
+  "name": "wolfssl",
+  "sonames": [
+    {
+      "id": "wolfssl-soname",
+      "pattern": "libwolfssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})(?:\\.[0-9a-f]{8})?",
+      "confidence": "medium",
+      "versions": {},
+      "examples": [
+        {
+          "soname": "libwolfssl.so.35",
+          "abi": "35"
+        },
+        {
+          "soname": "libwolfssl.so.5.5.3.99a5b54a",
+          "abi": "5.5.3"
+        }
+      ]
+    }
+  ],
+  "symbol_sets": [
+    {
+      "id": "wolfssl-symbols",
+      "symbols": [
+        "wolfSSL_CTX_free",
+        "wolfSSL_CTX_new",
+        "wolfSSL_Cleanup",
+        "wolfSSL_Init",
+        "wolfSSL_accept",
+        "wolfSSL_connect",
+        "wolfSSL_free",
+        "wolfSSL_get_error",
+        "wolfSSL_new",
+        "wolfSSL_read",
+        "wolfSSL_set_fd",
+        "wolfSSL_shutdown",
+        "wolfSSL_write"
+      ],
+      "min_match": {
+        "medium": 10,
+        "low": 5
+      }
+    }
+  ]
+}

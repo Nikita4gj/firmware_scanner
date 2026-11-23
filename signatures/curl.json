@@ -1,0 +1,20 @@
+{
+  "name": "curl",
+  "signatures": [
+    {
+      "id": "curl-libcurl",
+      "pattern": "libcurl/([0-9]+\\.[0-9]+\\.[0-9]+)",
+      "confidence": "high",
+      "examples": [
+        {
+          "match": "libcurl/7.83.1",
+          "version": "7.83.1"
+        },
+        {
+          "match": "libcurl/8.22.0",
+          "version": "8.22.0"
+        }
+      ]
+    }
+  ]
+}

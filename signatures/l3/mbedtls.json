@@ -1,0 +1,98 @@
+{
+  "name": "mbedtls",
+  "sonames": [
+    {
+      "id": "mbedtls-libmbedcrypto-soname",
+      "pattern": "libmbedcrypto\\.so\\.([0-9]+)",
+      "confidence": "medium",
+      "versions": {},
+      "examples": [
+        {
+          "soname": "libmbedcrypto.so.7",
+          "abi": "7"
+        }
+      ]
+    },
+    {
+      "id": "mbedtls-libmbedtls-soname",
+      "pattern": "libmbedtls\\.so\\.([0-9]+)",
+      "confidence": "medium",
+      "versions": {},
+      "examples": [
+        {
+          "soname": "libmbedtls.so.12",
+          "abi": "12"
+        }
+      ]
+    },
+    {
+      "id": "mbedtls-libmbedx509-soname",
+      "pattern": "libmbedx509\\.so\\.([0-9]+)",
+      "confidence": "medium",
+      "versions": {},
+      "examples": [
+        {
+          "soname": "libmbedx509.so.1",
+          "abi": "1"
+        }
+      ]
+    }
+  ],
+  "symbol_sets": [
+    {
+      "id": "mbedtls-libmbedcrypto-symbols",
+      "symbols": [
+        "mbedtls_aes_free",
+        "mbedtls_aes_init",
+        "mbedtls_ctr_drbg_free",
+        "mbedtls_ctr_drbg_init",
+        "mbedtls_ctr_drbg_seed",
+        "mbedtls_entropy_free",
+        "mbedtls_entropy_init",
+        "mbedtls_md_info_from_type",
+        "mbedtls_pk_free",
+        "mbedtls_pk_init",
+        "mbedtls_sha256"
+      ],
+      "min_match": {
+        "medium": 8,
+        "low": 4
+      }
+    },
+    {
+      "id": "mbedtls-libmbedtls-symbols",
+      "symbols": [
+        "mbedtls_ssl_close_notify",
+        "mbedtls_ssl_conf_authmode",
+        "mbedtls_ssl_config_defaults",
+        "mbedtls_ssl_config_free",
+        "mbedtls_ssl_config_init",
+        "mbedtls_ssl_free",
+        "mbedtls_ssl_handshake",
+        "mbedtls_ssl_init",
+        "mbedtls_ssl_read",
+        "mbedtls_ssl_set_bio",
+        "mbedtls_ssl_setup",
+        "mbedtls_ssl_write"
+      ],
+      "min_match": {
+        "medium": 9,
+        "low": 5
+      }
+    },
+    {
+      "id": "mbedtls-libmbedx509-symbols",
+      "symbols": [
+        "mbedtls_x509_crt_free",
+        "mbedtls_x509_crt_init",
+        "mbedtls_x509_crt_parse",
+        "mbedtls_x509_crt_parse_file",
+        "mbedtls_x509_crt_verify"
+      ],
+      "min_match": {
+        "medium": 4,
+        "low": 3
+      }
+    }
+  ]
+}

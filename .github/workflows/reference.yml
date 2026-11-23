@@ -2,11 +2,11 @@ name: reference
 
 on:
   push:
-    branches: [ main ]
-    paths: [ 'reference/**', 'THIRD_PARTY_NOTICES', '.github/workflows/reference.yml' ]
+    branches: [ main, 'alt/**' ]
+    paths: [ 'reference/**', 'docs/output-schema/**', 'signatures/**', 'THIRD_PARTY_NOTICES', '.github/workflows/reference.yml' ]
   pull_request:
     branches: [ main ]
-    paths: [ 'reference/**', 'THIRD_PARTY_NOTICES', '.github/workflows/reference.yml' ]
+    paths: [ 'reference/**', 'docs/output-schema/**', 'signatures/**', 'THIRD_PARTY_NOTICES', '.github/workflows/reference.yml' ]
   workflow_dispatch:
 
 permissions:
@@ -42,6 +42,12 @@ jobs:
       # Раннер работает не от root, поэтому тесты прав здесь не пропускаются
       - name: Tests
         run: uv run pytest -v -rs
+
+      # Схема на примерах, векторы, шаблоны и примеры signatures/ (rules.md). Тесты
+      # эталона сверяются с векторами, но сами примеры и подмножество регулярок
+      # проверяет только этот скрипт
+      - name: Output schema rules
+        run: uv run python ../docs/output-schema/checks/check_rules.py
 
       - name: Ruff check
         run: uv run ruff check .

@@ -1,0 +1,24 @@
+{
+  "name": "glibc",
+  "signatures": [
+    {
+      "id": "glibc-banner",
+      "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]",
+      "confidence": "high",
+      "examples": [
+        {
+          "match": "GNU C Library (Debian GLIBC 2.31-13+deb11u11) stable release version 2.31.",
+          "version": "2.31"
+        },
+        {
+          "match": "GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36.",
+          "version": "2.36"
+        },
+        {
+          "match": "GNU C Library (Debian GLIBC 2.41-12+deb13u4) stable release version 2.41.",
+          "version": "2.41"
+        }
+      ]
+    }
+  ]
+}

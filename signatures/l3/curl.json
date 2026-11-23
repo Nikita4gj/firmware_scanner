@@ -1,0 +1,41 @@
+{
+  "name": "curl",
+  "sonames": [
+    {
+      "id": "curl-libcurl-soname",
+      "pattern": "libcurl\\.so\\.([0-9]+)",
+      "confidence": "medium",
+      "versions": {},
+      "examples": [
+        {
+          "soname": "libcurl.so.4",
+          "abi": "4"
+        }
+      ]
+    }
+  ],
+  "symbol_sets": [
+    {
+      "id": "curl-libcurl-symbols",
+      "symbols": [
+        "curl_easy_cleanup",
+        "curl_easy_getinfo",
+        "curl_easy_init",
+        "curl_easy_perform",
+        "curl_easy_setopt",
+        "curl_easy_strerror",
+        "curl_global_cleanup",
+        "curl_global_init",
+        "curl_multi_add_handle",
+        "curl_multi_init",
+        "curl_slist_append",
+        "curl_slist_free_all",
+        "curl_version"
+      ],
+      "min_match": {
+        "medium": 10,
+        "low": 5
+      }
+    }
+  ]
+}

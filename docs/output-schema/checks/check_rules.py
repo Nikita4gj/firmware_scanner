@@ -2,7 +2,9 @@
 
 Запуск из корня репозитория: python3 docs/output-schema/checks/check_rules.py
 Нужен jsonschema (pip install jsonschema). Проверяет схему, примеры, векторы
-экранирования, обрезку match, шаблон пути и таблицу message.
+экранирования, обрезку match, шаблон пути, таблицу message, векторы L1,
+сигнатуры L2 в signatures/ и векторы L2, сигнатуры L3 в signatures/l3/
+и векторы L3.
 Код выхода 0 — всё прошло, 1 — есть провалы.
 """
 
@@ -16,6 +18,7 @@ import jsonschema
 
 CHECKS_DIR = Path(__file__).resolve().parent
 SCHEMA_DIR = CHECKS_DIR.parent
+SIGNATURES_DIR = SCHEMA_DIR.parent.parent / "signatures"
 
 # rules.py лежит рядом. Без кеша байткода: иначе рядом появляется __pycache__
 sys.dont_write_bytecode = True
@@ -23,6 +26,11 @@ sys.path.insert(0, str(CHECKS_DIR))
 
 from rules import (  # noqa: E402
     MESSAGES,
+    SIGNATURE_VERSION,
+    PatternError,
+    check_l3_signature_file,
+    check_pattern,
+    check_signature_file,
     escape,
     escape_truncated,
     evidence_key,
@@ -123,6 +131,14 @@ def check_symbol_set(report: Report) -> None:
         "symbol_set: только целые имена",
         symbol_set_match([b"a" * 300, b"b" * 300]) == ("a" * 300, True),
     )
+    report.check(
+        "symbol_set: пустые имена пропускаются",
+        symbol_set_match([b"lib2.so", b"", b"lib1.so"]) == ("lib1.so\nlib2.so", False),
+    )
+    report.check(
+        "symbol_set: только пустые имена дают пустую строку",
+        symbol_set_match([b"", b""]) == ("", False),
+    )
 
 
 def check_path_pattern(report: Report) -> None:
@@ -168,6 +184,198 @@ def check_single_spelling(report: Report) -> None:
     report.check("пустой match отклоняется", not VALIDATOR.is_valid(document))
 
 
+def check_opkg_vectors(report: Report) -> None:
+    """Правило 8: векторы разбора opkg сами согласны с правилами.
+
+    Разбор здесь не повторяется: векторы проверяют реализации. Здесь проверяется,
+    что ожидания в векторах — честное доказательство: match по правилам 3 и 5
+    и ведёт ровно в исходные байты с offset, имя и версия по правилу 8.5.
+    """
+    vectors = load_json(CHECKS_DIR / "opkg_vectors.json")
+    names = [vector["name"] for vector in vectors]
+    report.check("opkg: имена векторов уникальны", len(names) == len(set(names)))
+
+    name_re = re.compile(r"[a-z0-9+._-]+")
+    version_re = re.compile(r"[A-Za-z0-9+._~-]+")
+    for vector in vectors:
+        raw = bytes.fromhex(vector["input_hex"])
+        ok = True
+        for package in vector["packages"]:
+            fragment = unescape(package["match"])
+            truncated = package.get("match_truncated", False)
+            evidence = {
+                "layer": "L1",
+                "kind": "opkg_record",
+                "path": "usr/lib/opkg/status",
+                "offset": package["offset"],
+                "match": package["match"],
+            }
+            if truncated:
+                evidence["match_truncated"] = True
+            document = load_json(SCHEMA_DIR / "examples" / "ok.json")
+            document["components"][0]["evidence"] = [evidence]
+            ok = ok and (
+                raw[package["offset"] :].startswith(fragment)
+                and (package["offset"] == 0 or raw[package["offset"] - 1 : package["offset"]] == b"\n")
+                and escape_truncated(raw[package["offset"] : package["offset"] + len(fragment)])
+                == (package["match"], False)
+                and name_re.fullmatch(package["name"]) is not None
+                and version_re.fullmatch(package["version"]) is not None
+                and VALIDATOR.is_valid(document)
+            )
+        report.check(f"opkg: {vector['name']}", ok)
+
+
+def check_signatures(report: Report) -> None:
+    """Правило 9.1 и 9.2: файлы signatures/, шаблоны и примеры в них."""
+    files = sorted(SIGNATURES_DIR.glob("*.json"))
+    report.check("signatures/: есть хотя бы один файл", bool(files))
+    ids: list[str] = []
+    for path in files:
+        try:
+            data = load_json(path)
+            ids += check_signature_file(data)
+            ok = path.stem == data["name"]
+        except (PatternError, KeyError, TypeError, ValueError) as exc:
+            print(f"      {path.name}: {exc}")
+            ok = False
+        report.check(f"сигнатуры: {path.name}", ok)
+    report.check("сигнатуры: id не повторяются во всех файлах", len(ids) == len(set(ids)))
+
+    rejected = ["a.b", "(a)(b)", "(?:(a))", "a(b)*", "(a)|b", "[^a](b)", "\\d(x)", "(a+?)",
+                "x(?=a)(b)", "(a)\\1", "^(a)", "(a)$", "(a{2,})", "()", "(a||b)", "(ж)", "(a)\\xff",
+                "(?:a)*(b)", "(a)(?:b)+"]
+    for pattern in rejected:
+        try:
+            check_pattern(pattern)
+            ok = False
+        except PatternError:
+            ok = True
+        report.check(f"шаблон {pattern!r} отклоняется", ok)
+
+
+def check_l2_vectors(report: Report) -> None:
+    """Правило 9: векторы поиска L2 сами согласны с правилами.
+
+    Как и у L1, поиск здесь не повторяется: векторы проверяют реализации.
+    Здесь — что шаблоны из разрешённого подмножества, а каждая ожидаемая
+    находка ведёт ровно в исходные байты с offset и даёт свою версию.
+    """
+    vectors = load_json(CHECKS_DIR / "l2_vectors.json")
+    names = [vector["name"] for vector in vectors]
+    report.check("L2: имена векторов уникальны", len(names) == len(set(names)))
+
+    for vector in vectors:
+        raw = bytes.fromhex(vector["input_hex"])
+        ok = True
+        patterns = {}
+        for signature in vector["signatures"]:
+            try:
+                check_pattern(signature["pattern"])
+            except PatternError:
+                ok = False
+            patterns[signature["id"]] = re.compile(signature["pattern"].encode("ascii"))
+        for hit in vector["hits"]:
+            fragment = unescape(hit["match"])
+            found = patterns[hit["signature_id"]].match(raw, hit["offset"])
+            truncated = hit.get("match_truncated", False)
+            ok = ok and (
+                found is not None
+                and found.group(1).decode("ascii") == hit["version"]
+                and SIGNATURE_VERSION.fullmatch(found.group(1)) is not None
+                and found.group().startswith(fragment)
+                and (found.group() == fragment) != truncated
+                and escape_truncated(found.group()) == (hit["match"], truncated)
+            )
+        report.check(f"L2: {vector['name']}", ok)
+
+
+def check_l3_signatures(report: Report) -> None:
+    """Правило 10.1: файлы signatures/l3/, шаблоны, примеры и пороги в них;
+    id не повторяются ни между собой, ни с id сигнатур L2."""
+    files = sorted((SIGNATURES_DIR / "l3").glob("*.json"))
+    report.check("signatures/l3/: есть хотя бы один файл", bool(files))
+    ids: list[str] = []
+    for path in sorted(SIGNATURES_DIR.glob("*.json")):
+        try:
+            ids += [item["id"] for item in load_json(path)["signatures"]]
+        except (KeyError, TypeError, ValueError):
+            pass  # файл L2 проверяет check_signatures
+    for path in files:
+        try:
+            data = load_json(path)
+            ids += check_l3_signature_file(data)
+            ok = path.stem == data["name"]
+        except (PatternError, KeyError, TypeError, ValueError) as exc:
+            print(f"      l3/{path.name}: {exc}")
+            ok = False
+        report.check(f"сигнатуры L3: {path.name}", ok)
+    report.check("сигнатуры L2 и L3: id не повторяются во всех файлах", len(ids) == len(set(ids)))
+
+    broken = [
+        {"name": "x", "sonames": [], "symbol_sets": []},
+        {"name": "x", "sonames": [], "symbol_sets": [{"id": "a", "symbols": ["b", "a"], "min_match": {"low": 1}}]},
+        {"name": "x", "sonames": [], "symbol_sets": [{"id": "a", "symbols": ["a"], "min_match": {"low": 2}}]},
+        {"name": "x", "sonames": [], "symbol_sets": [{"id": "a", "symbols": ["a", "b"], "min_match": {"medium": 1, "low": 1}}]},
+        {"name": "x", "sonames": [], "symbol_sets": [{"id": "a", "symbols": ["a.b"], "min_match": {"low": 1}}]},
+        {"name": "x", "sonames": [{"id": "a", "pattern": "liba\\.so", "confidence": "low", "versions": {}, "examples": []}], "symbol_sets": []},
+        {"name": "x", "sonames": [{"id": "a", "pattern": "liba\\.so\\.([0-9]+)", "confidence": "low",
+                                   "versions": {"1": {"min": "1..0", "max": "2"}}, "examples": [{"soname": "liba.so.1", "abi": "1"}]}],
+         "symbol_sets": []},
+    ]
+    for index, data in enumerate(broken):
+        try:
+            check_l3_signature_file(data)
+            ok = False
+        except PatternError:
+            ok = True
+        report.check(f"плохой файл L3 №{index + 1} отклоняется", ok)
+
+
+def check_l3_vectors(report: Report) -> None:
+    """Правило 10: векторы L3 сами согласны с правилами.
+
+    Сопоставление здесь не повторяется. Проверяется, что каждая находка
+    SONAME совпадает шаблоном со всем SONAME и пишет его по правилам 3 и 5,
+    а каждая находка набора имён — это имена из экспортов и из набора,
+    с порогом, который даёт её уверенность.
+    """
+    vectors = load_json(CHECKS_DIR / "l3_vectors.json")
+    names = [vector["name"] for vector in vectors]
+    report.check("L3: имена векторов уникальны", len(names) == len(set(names)))
+
+    for vector in vectors:
+        exports = {unescape(name) for name in vector["exports"]}
+        by_id = {s["id"]: s for s in vector["sonames"] + vector["symbol_sets"]}
+        ok = True
+        for hit in vector["hits"]:
+            signature = by_id.get(hit["signature_id"])
+            truncated = hit.get("match_truncated", False)
+            if signature is None:
+                ok = False
+            elif hit["kind"] == "soname":
+                raw = unescape(vector["soname"])
+                found = re.compile(signature["pattern"].encode("ascii")).fullmatch(raw)
+                bounds = signature["versions"].get(found.group(1).decode("ascii")) if found else None
+                ok = ok and (
+                    found is not None
+                    and hit["offset"] == vector["soname_offset"]
+                    and escape_truncated(raw) == (hit["match"], truncated)
+                    and hit["version_range"] == bounds
+                    and hit["confidence"] == signature["confidence"]
+                )
+            else:
+                wanted = {s.encode("ascii") for s in signature["symbols"]} & exports
+                levels = signature["min_match"]
+                ok = ok and (
+                    hit["offset"] is None
+                    and symbol_set_match(sorted(wanted)) == (hit["match"], truncated)
+                    and len(wanted) >= levels[hit["confidence"]]
+                    and hit["version_range"] is None
+                )
+        report.check(f"L3: {vector['name']}", ok)
+
+
 def main() -> int:
     report = Report()
 
@@ -178,6 +386,11 @@ def main() -> int:
     check_path_pattern(report)
     check_messages(report)
     check_single_spelling(report)
+    check_opkg_vectors(report)
+    check_signatures(report)
+    check_l2_vectors(report)
+    check_l3_signatures(report)
+    check_l3_vectors(report)
 
     print("\nвсё прошло" if not report.failed else f"\nпровалов: {report.failed}")
     return 1 if report.failed else 0

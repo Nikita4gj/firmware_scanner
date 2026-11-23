@@ -21,13 +21,19 @@
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+
+# Ошибки по (путь, code) → тексты ОС. Текстов на одну пару может прийти больше одного
+type Errors = dict[tuple[bytes, str], set[str]]
 
 
 @dataclass(frozen=True)
 class WalkError:
     path: bytes  # относительно корня, через b"/", без ведущего b"/"
     code: str  # как в схеме: "permission_denied" | "read_failed"
+    # Правило 6: текст ОС — только для stderr. В сравнении и хеше не участвует:
+    # одинаковые (path, code) склеиваются, какой бы текст ни дала система
+    detail: str = field(default="", compare=False)
 
 
 @dataclass(frozen=True)
@@ -41,6 +47,24 @@ def error_code(exc: OSError) -> str:
     return "permission_denied" if isinstance(exc, PermissionError) else "read_failed"
 
 
+def error_detail(exc: OSError) -> str:
+    """Текст ОС без номера и пути: str(exc) добавил бы «[Errno 13]» и путь (правило 6)."""
+    return exc.strerror or type(exc).__name__
+
+
+def add_error(errors: Errors, path: bytes, code: str, detail: str) -> None:
+    errors.setdefault((path, code), set()).add(detail)
+
+
+def to_walk_errors(errors: Errors) -> list[WalkError]:
+    """По возрастанию (path, code). Несколько текстов на одну пару — через «; »,
+    по алфавиту, чтобы вывод не зависел от порядка, в котором их нашёл обход.
+    Пустые тексты пропускаются."""
+    return [
+        WalkError(p, c, "; ".join(sorted(t for t in errors[p, c] if t))) for p, c in sorted(errors)
+    ]
+
+
 def list_files(root: bytes) -> WalkResult:
     """Все обычные файлы под root.
 
@@ -50,7 +74,7 @@ def list_files(root: bytes) -> WalkResult:
     дала платформа, а ссылки внутри — автор прошивки.
     """
     files: list[bytes] = []
-    errors: set[tuple[bytes, str]] = set()
+    errors: Errors = {}
     # (полный путь каталога, путь от корня); у корня путь от корня пустой
     stack: list[tuple[bytes, bytes]] = [(root, b"")]
 
@@ -61,7 +85,7 @@ def list_files(root: bytes) -> WalkResult:
         except OSError as exc:
             if not rel:
                 raise
-            errors.add((rel, error_code(exc)))
+            add_error(errors, rel, error_code(exc), error_detail(exc))
             continue
 
         with it:  # каталог закрывается до того, как возьмём следующий
@@ -70,10 +94,11 @@ def list_files(root: bytes) -> WalkResult:
                     entry = next(it)
                 except StopIteration:
                     break
-                except OSError:
+                except OSError as exc:
                     if not rel:
                         raise
-                    errors.add((rel, "read_failed"))  # прочитанное до сбоя остаётся
+                    # прочитанное до сбоя остаётся
+                    add_error(errors, rel, "read_failed", error_detail(exc))
                     break
 
                 child = rel + b"/" + entry.name if rel else entry.name
@@ -85,7 +110,7 @@ def list_files(root: bytes) -> WalkResult:
                     elif entry.is_file(follow_symlinks=False):
                         files.append(child)
                 except OSError as exc:
-                    errors.add((child, error_code(exc)))
+                    add_error(errors, child, error_code(exc), error_detail(exc))
 
     files.sort()
-    return WalkResult(files=files, errors=[WalkError(p, c) for p, c in sorted(errors)])
+    return WalkResult(files=files, errors=to_walk_errors(errors))

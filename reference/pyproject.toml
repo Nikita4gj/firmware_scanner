@@ -3,10 +3,19 @@ name = "binoriq-ref"
 version = "0.1.0"
 description = "Эталонное ядро Binoriq на Python: медленно, зато понятно. Вывод сверяется с C++ байт в байт"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "lief==1.0.0",
+]
+
+[project.scripts]
+binoriq-ref = "binoriq_ref.cli:run"
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8"]
+dev = [
+    "jsonschema>=4.23",
+    "pytest>=8.3",
+    "ruff>=0.8",
+]
 
 [build-system]
 requires = ["uv_build>=0.8,<0.13"]
@@ -21,7 +30,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003"]  # кириллица в строках и комментариях — норма
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+"tests/**" = ["S101", "S311"]  # assert в тестах; random с seed — не криптография
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

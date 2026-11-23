@@ -137,21 +137,21 @@
   {
     "name": "utf8_3byte_low_edge",
     "input_hex": "e0a080",
-    "expected": "\u0800"
+    "expected": "ࠀ"
   },
   {
     "name": "utf8_3byte_surrogate_edge",
     "input_hex": "ed9fbf",
-    "expected": "\ud7ff"
+    "expected": "퟿"
   },
   {
     "name": "utf8_4byte_low_edge",
     "input_hex": "f0908080",
-    "expected": "\ud800\udc00"
+    "expected": "𐀀"
   },
   {
     "name": "utf8_4byte_high_edge",
     "input_hex": "f48fbfbf",
-    "expected": "\udbff\udfff"
+    "expected": "􏿿"
   }
 ]

@@ -1,0 +1,46 @@
+{
+  "name": "zlib",
+  "sonames": [
+    {
+      "id": "zlib-soname",
+      "pattern": "libz\\.so\\.([0-9]+)",
+      "confidence": "medium",
+      "versions": {},
+      "examples": [
+        {
+          "soname": "libz.so.1",
+          "abi": "1"
+        }
+      ]
+    }
+  ],
+  "symbol_sets": [
+    {
+      "id": "zlib-symbols",
+      "symbols": [
+        "adler32",
+        "compress",
+        "compress2",
+        "crc32",
+        "deflate",
+        "deflateEnd",
+        "deflateInit2_",
+        "deflateInit_",
+        "gzclose",
+        "gzopen",
+        "gzread",
+        "gzwrite",
+        "inflate",
+        "inflateEnd",
+        "inflateInit2_",
+        "inflateInit_",
+        "uncompress",
+        "zlibVersion"
+      ],
+      "min_match": {
+        "medium": 12,
+        "low": 6
+      }
+    }
+  ]
+}

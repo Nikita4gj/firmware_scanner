@@ -1,0 +1,35 @@
+{
+  "name": "zlib",
+  "signatures": [
+    {
+      "id": "zlib-inflate",
+      "pattern": " inflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Mark Adler",
+      "confidence": "high",
+      "examples": [
+        {
+          "match": " inflate 1.2.11 Copyright 1995-2017 Mark Adler",
+          "version": "1.2.11"
+        },
+        {
+          "match": " inflate 1.3.1 Copyright 1995-2024 Mark Adler",
+          "version": "1.3.1"
+        }
+      ]
+    },
+    {
+      "id": "zlib-deflate",
+      "pattern": " deflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Jean-loup Gailly",
+      "confidence": "high",
+      "examples": [
+        {
+          "match": " deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly",
+          "version": "1.2.11"
+        },
+        {
+          "match": " deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly",
+          "version": "1.3.1"
+        }
+      ]
+    }
+  ]
+}

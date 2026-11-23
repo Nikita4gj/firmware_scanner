@@ -1,0 +1,360 @@
+[
+  {
+    "name": "one_record",
+    "about": "обычная запись",
+    "input_hex": "5061636b6167653a20646e736d6173710a56657273696f6e3a20322e38302d31360a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "dnsmasq",
+        "version": "2.80",
+        "offset": 0,
+        "match": "Package: dnsmasq\\x0aVersion: 2.80-16"
+      }
+    ]
+  },
+  {
+    "name": "two_records",
+    "about": "offset второй записи - её первый байт",
+    "input_hex": "5061636b6167653a2062757379626f780a56657273696f6e3a20312e33362e312d72320a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20646e736d6173710a56657273696f6e3a20322e39302d72340a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "busybox",
+        "version": "1.36.1",
+        "offset": 0,
+        "match": "Package: busybox\\x0aVersion: 1.36.1-r2"
+      },
+      {
+        "name": "dnsmasq",
+        "version": "2.90",
+        "offset": 66,
+        "match": "Package: dnsmasq\\x0aVersion: 2.90-r4"
+      }
+    ]
+  },
+  {
+    "name": "leading_blank_lines",
+    "about": "пустые строки перед записью в неё не входят",
+    "input_hex": "0a0a0a5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 3,
+        "match": "Package: a\\x0aVersion: 1.0-1"
+      }
+    ]
+  },
+  {
+    "name": "triple_newline_between",
+    "about": "после тройного перевода строки запись начинается с Package, не с \\x0a",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a0a0a5061636b6167653a20620a56657273696f6e3a20322e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aVersion: 1.0-1"
+      },
+      {
+        "name": "b",
+        "version": "2.0",
+        "offset": 58,
+        "match": "Package: b\\x0aVersion: 2.0-1"
+      }
+    ]
+  },
+  {
+    "name": "whitespace_line_separates",
+    "about": "строка из пробела, табуляции и \\r пустая, как line_is_blank в opkg",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a20090d0a5061636b6167653a20620a56657273696f6e3a20322e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aVersion: 1.0-1"
+      },
+      {
+        "name": "b",
+        "version": "2.0",
+        "offset": 59,
+        "match": "Package: b\\x0aVersion: 2.0-1"
+      }
+    ]
+  },
+  {
+    "name": "no_newline_at_eof",
+    "about": "последняя строка без \\n",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c6564",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aVersion: 1.0-1"
+      }
+    ]
+  },
+  {
+    "name": "crlf",
+    "about": "\\r входит в строку и в match, из значений срезается",
+    "input_hex": "5061636b6167653a20610d0a56657273696f6e3a20312e302d310d0a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640d0a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0d\\x0aVersion: 1.0-1\\x0d"
+      }
+    ]
+  },
+  {
+    "name": "no_space_after_colon",
+    "about": "пробел после двоеточия не обязателен, лишние пробелы срезаются",
+    "input_hex": "5061636b6167653a610a56657273696f6e3a202020312e302d3120200a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package:a\\x0aVersion:   1.0-1  "
+      }
+    ]
+  },
+  {
+    "name": "abi_suffix",
+    "about": "суффикс ABIVersion срезается, как strip_abi",
+    "input_hex": "5061636b6167653a206c69627562757332303235303130320a41424956657273696f6e3a2032303235303130320a56657273696f6e3a20323032352e31302e31377e36306530343034382d72310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "libubus",
+        "version": "2025.10.17~60e04048",
+        "offset": 0,
+        "match": "Package: libubus20250102\\x0aABIVersion: 20250102\\x0aVersion: 2025.10.17~60e04048-r1"
+      }
+    ]
+  },
+  {
+    "name": "abi_equals_name",
+    "about": "имя не срезается целиком",
+    "input_hex": "5061636b6167653a20350a41424956657273696f6e3a20350a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "5",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: 5\\x0aABIVersion: 5\\x0aVersion: 1.0-1"
+      }
+    ]
+  },
+  {
+    "name": "abi_not_suffix",
+    "about": "ABIVersion не на конце имени - имя как есть",
+    "input_hex": "5061636b6167653a206c6962666f6f0a41424956657273696f6e3a20320a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "libfoo",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: libfoo\\x0aABIVersion: 2\\x0aVersion: 1.0-1"
+      }
+    ]
+  },
+  {
+    "name": "epoch",
+    "about": "эпоха до первого двоеточия срезается",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20323a312e302d330a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aVersion: 2:1.0-3"
+      }
+    ]
+  },
+  {
+    "name": "revision_last_hyphen",
+    "about": "ревизия - после последнего '-', как parse_version в opkg",
+    "input_hex": "5061636b6167653a206c7563692d626173650a56657273696f6e3a206769742d32302e3233322e33393634392d316636646332390a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "luci-base",
+        "version": "git-20.232.39649",
+        "offset": 0,
+        "match": "Package: luci-base\\x0aVersion: git-20.232.39649-1f6dc29"
+      }
+    ]
+  },
+  {
+    "name": "no_revision",
+    "about": "без '-' версия целиком",
+    "input_hex": "5061636b6167653a206c7563692d626173650a56657273696f6e3a2032352e3239322e36363234377e373565343163620a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "luci-base",
+        "version": "25.292.66247~75e41cb",
+        "offset": 0,
+        "match": "Package: luci-base\\x0aVersion: 25.292.66247~75e41cb"
+      }
+    ]
+  },
+  {
+    "name": "empty_version_after_cut",
+    "about": "после эпохи и ревизии ничего не осталось - не пакет",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20313a2d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20620a56657273696f6e3a202d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": []
+  },
+  {
+    "name": "version_before_package",
+    "about": "match - от начала записи до конца последней из двух строк",
+    "input_hex": "56657273696f6e3a20312e302d310a4172636869746563747572653a207838365f36340a5061636b6167653a20610a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Version: 1.0-1\\x0aArchitecture: x86_64\\x0aPackage: a"
+      }
+    ]
+  },
+  {
+    "name": "record_starts_with_other_field",
+    "about": "запись начинается не с Package - offset всё равно на начале записи",
+    "input_hex": "4172636869746563747572653a207838365f36340a5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Architecture: x86_64\\x0aPackage: a\\x0aVersion: 1.0-1"
+      }
+    ]
+  },
+  {
+    "name": "hold_installed",
+    "about": "hold тоже установлен",
+    "input_hex": "5061636b6167653a206c6962630a56657273696f6e3a20312e322e352d72340a5374617475733a20696e7374616c6c20686f6c6420696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "libc",
+        "version": "1.2.5",
+        "offset": 0,
+        "match": "Package: libc\\x0aVersion: 1.2.5-r4"
+      }
+    ]
+  },
+  {
+    "name": "not_installed",
+    "about": "третье слово Status не installed - не пакет, даже если installed стоит раньше",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20756e6b6e6f776e20686f6c64206e6f742d696e7374616c6c65640a0a5061636b6167653a20620a56657273696f6e3a20312e302d310a5374617475733a206465696e7374616c6c206f6b20636f6e6669672d66696c65730a0a5061636b6167653a20630a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b0a0a5061636b6167653a20640a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b2068616c662d696e7374616c6c65640a0a5061636b6167653a20650a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c6564206f6b20756e7061636b65640a",
+    "packages": []
+  },
+  {
+    "name": "missing_field",
+    "about": "нет Status, нет Version, нет Package - не пакет",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a0a5061636b6167653a20620a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": []
+  },
+  {
+    "name": "duplicate_field",
+    "about": "поле дважды - не пакет",
+    "input_hex": "5061636b6167653a20610a5061636b6167653a20620a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20630a56657273696f6e3a20312e302d310a56657273696f6e3a20322e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20640a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20650a41424956657273696f6e3a20310a41424956657273696f6e3a20320a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": []
+  },
+  {
+    "name": "empty_field_value",
+    "about": "пустое значение - не пакет",
+    "input_hex": "5061636b6167653a0a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": []
+  },
+  {
+    "name": "uppercase_name",
+    "about": "имя в нижний регистр, версия как есть",
+    "input_hex": "5061636b6167653a20554450737065656465720a56657273696f6e3a2032303233303230362e302d52310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "udpspeeder",
+        "version": "20230206.0",
+        "offset": 0,
+        "match": "Package: UDPspeeder\\x0aVersion: 20230206.0-R1"
+      }
+    ]
+  },
+  {
+    "name": "bad_chars",
+    "about": "в имени или версии символ вне набора - не пакет",
+    "input_hex": "5061636b6167653a206120620a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a206140620a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20ff0a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20610a56657273696f6e3a20312e3020626574612d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20d0b60a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20612f620a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20610a56657273696f6e3a20312e301b5b324a2d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": []
+  },
+  {
+    "name": "continuation_is_not_field",
+    "about": "строка с пробелом в начале - продолжение, не поле",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a4465736372697074696f6e3a20780a205061636b6167653a20620a2056657273696f6e3a20392d390a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aVersion: 1.0-1"
+      }
+    ]
+  },
+  {
+    "name": "field_name_exact",
+    "about": "Packages: и package: - не поле Package",
+    "input_hex": "5061636b616765733a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a7061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": []
+  },
+  {
+    "name": "same_package_twice",
+    "about": "две записи одного пакета - два пакета, слияние в компонент делает слой вывода",
+    "input_hex": "5061636b6167653a20610a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a0a5061636b6167653a20610a56657273696f6e3a20312e302d320a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aVersion: 1.0-1"
+      },
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 56,
+        "match": "Package: a\\x0aVersion: 1.0-2"
+      }
+    ]
+  },
+  {
+    "name": "long_record_truncated",
+    "about": "Package и Version далеко друг от друга - match режется по правилу 5",
+    "input_hex": "5061636b6167653a20610a4465736372697074696f6e3a207878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878780a56657273696f6e3a20312e302d310a5374617475733a20696e7374616c6c206f6b20696e7374616c6c65640a",
+    "packages": [
+      {
+        "name": "a",
+        "version": "1.0",
+        "offset": 0,
+        "match": "Package: a\\x0aDescription: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "match_truncated": true
+      }
+    ]
+  },
+  {
+    "name": "empty_file",
+    "about": "пустой файл",
+    "input_hex": "",
+    "packages": []
+  },
+  {
+    "name": "only_blank_lines",
+    "about": "только пустые строки",
+    "input_hex": "0a200a090a",
+    "packages": []
+  },
+  {
+    "name": "binary_garbage",
+    "about": "не текст",
+    "input_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff",
+    "packages": []
+  }
+]

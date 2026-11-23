@@ -283,3 +283,57 @@ def test_os_maps_eperm_to_permission_error():
     # опора правила: Python сам делает из EPERM исключение PermissionError
     assert type(OSError(errno.EPERM, "x")) is PermissionError
     assert type(OSError(errno.EACCES, "x")) is PermissionError
+
+
+# --- правило 6: текст ОС для stderr
+
+
+@needs_non_root
+def test_closed_dir_keeps_os_text(tmp_path, set_perms):
+    create_file(tmp_path / "etc" / "secret" / "shadow")
+    set_perms(tmp_path / "etc" / "secret", 0o000)
+    [error] = run(tmp_path).errors
+    assert error.detail == os.strerror(errno.EACCES)
+
+
+def test_failure_mid_dir_keeps_os_text(tmp_path, monkeypatch):
+    create_file(tmp_path / "d" / "1")
+    create_file(tmp_path / "d" / "2")
+    _fail_in(monkeypatch, b"/d", keep=1, exc=OSError(errno.EIO, "I/O error"))
+    assert run(tmp_path).errors[0].detail == "I/O error"
+
+
+def test_os_text_without_errno_number_and_path(tmp_path, monkeypatch):
+    # str(exc) дал бы «[Errno 13] denied: '…/d'» — номер и путь в подробности не идут
+    create_file(tmp_path / "d" / "x")
+    _fail_in(monkeypatch, b"/d", keep=-1, exc=PermissionError(errno.EACCES, "denied", "/abs/d"))
+    assert run(tmp_path).errors[0].detail == "denied"
+
+
+def test_os_text_falls_back_to_exception_name(tmp_path, monkeypatch):
+    create_file(tmp_path / "d" / "x")
+    _fail_in(monkeypatch, b"/d", keep=-1, exc=OSError("no errno"))
+    assert run(tmp_path).errors[0].detail == "OSError"
+
+
+def test_os_text_does_not_change_equality():
+    # одинаковые (path, code) склеиваются, какой бы текст ни дала система
+    a = WalkError(b"d", "read_failed", "I/O error")
+    b = WalkError(b"d", "read_failed", "Input/output error")
+    assert a == b
+    assert len({a, b}) == 1
+
+
+def test_several_os_texts_for_one_error_are_sorted():
+    errors: walk.Errors = {}
+    walk.add_error(errors, b"d", "read_failed", "b text")
+    walk.add_error(errors, b"d", "read_failed", "a text")
+    walk.add_error(errors, b"d", "read_failed", "b text")
+    assert [e.detail for e in walk.to_walk_errors(errors)] == ["a text; b text"]
+
+
+def test_empty_os_text_is_skipped_when_merging():
+    errors: walk.Errors = {}
+    walk.add_error(errors, b"d", "read_failed", "")
+    walk.add_error(errors, b"d", "read_failed", "I/O error")
+    assert [e.detail for e in walk.to_walk_errors(errors)] == ["I/O error"]

@@ -1,0 +1,43 @@
+{
+  "name": "dropbear",
+  "signatures": [
+    {
+      "id": "dropbear-ident",
+      "pattern": "SSH-2\\.0-dropbear_([0-9]{4}\\.[0-9]{2})",
+      "confidence": "high",
+      "examples": [
+        {
+          "match": "SSH-2.0-dropbear_2022.83",
+          "version": "2022.83"
+        },
+        {
+          "match": "SSH-2.0-dropbear_2025.89",
+          "version": "2025.89"
+        }
+      ]
+    },
+    {
+      "id": "dropbear-version",
+      "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s",
+      "confidence": "medium",
+      "examples": [
+        {
+          "match": "2020.81\\x00Dropbear server v%s",
+          "version": "2020.81"
+        },
+        {
+          "match": "2022.82\\x00Dropbear SSH client v%s",
+          "version": "2022.82"
+        },
+        {
+          "match": "2024.86\\x00Dropbear SSH client v%s",
+          "version": "2024.86"
+        },
+        {
+          "match": "2025.89\\x00Dropbear v%s",
+          "version": "2025.89"
+        }
+      ]
+    }
+  ]
+}

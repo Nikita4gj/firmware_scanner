@@ -1,0 +1,24 @@
+{
+  "name": "ncurses",
+  "signatures": [
+    {
+      "id": "ncurses-version",
+      "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00",
+      "confidence": "high",
+      "examples": [
+        {
+          "match": "ncurses 6.2.20200212\\x00",
+          "version": "6.2"
+        },
+        {
+          "match": "ncurses 6.3.20211021\\x00",
+          "version": "6.3"
+        },
+        {
+          "match": "ncurses 6.4.20221231\\x00",
+          "version": "6.4"
+        }
+      ]
+    }
+  ]
+}

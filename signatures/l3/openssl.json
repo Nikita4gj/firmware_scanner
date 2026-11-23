@@ -1,0 +1,108 @@
+{
+  "name": "openssl",
+  "sonames": [
+    {
+      "id": "openssl-libcrypto-soname",
+      "pattern": "libcrypto\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+      "confidence": "medium",
+      "versions": {
+        "1.0.0": {
+          "min": "1.0.0",
+          "max": "1.0.2u"
+        },
+        "1.1": {
+          "min": "1.1.0",
+          "max": "1.1.1w"
+        }
+      },
+      "examples": [
+        {
+          "soname": "libcrypto.so.1.1",
+          "abi": "1.1"
+        },
+        {
+          "soname": "libcrypto.so.1.0.0",
+          "abi": "1.0.0"
+        },
+        {
+          "soname": "libcrypto.so.3",
+          "abi": "3"
+        }
+      ]
+    },
+    {
+      "id": "openssl-libssl-soname",
+      "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+      "confidence": "medium",
+      "versions": {
+        "1.0.0": {
+          "min": "1.0.0",
+          "max": "1.0.2u"
+        },
+        "1.1": {
+          "min": "1.1.0",
+          "max": "1.1.1w"
+        }
+      },
+      "examples": [
+        {
+          "soname": "libssl.so.1.1",
+          "abi": "1.1"
+        },
+        {
+          "soname": "libssl.so.1.0.0",
+          "abi": "1.0.0"
+        },
+        {
+          "soname": "libssl.so.3",
+          "abi": "3"
+        }
+      ]
+    }
+  ],
+  "symbol_sets": [
+    {
+      "id": "openssl-libcrypto-symbols",
+      "symbols": [
+        "BIO_free",
+        "BIO_new",
+        "BN_free",
+        "BN_new",
+        "ERR_get_error",
+        "EVP_CIPHER_CTX_new",
+        "EVP_DigestFinal_ex",
+        "EVP_DigestInit_ex",
+        "EVP_DigestUpdate",
+        "EVP_EncryptInit_ex",
+        "RAND_bytes",
+        "X509_free"
+      ],
+      "min_match": {
+        "medium": 9,
+        "low": 5
+      }
+    },
+    {
+      "id": "openssl-libssl-symbols",
+      "symbols": [
+        "SSL_CTX_free",
+        "SSL_CTX_new",
+        "SSL_CTX_use_PrivateKey_file",
+        "SSL_CTX_use_certificate_file",
+        "SSL_accept",
+        "SSL_connect",
+        "SSL_free",
+        "SSL_get_error",
+        "SSL_new",
+        "SSL_read",
+        "SSL_set_fd",
+        "SSL_shutdown",
+        "SSL_write"
+      ],
+      "min_match": {
+        "medium": 10,
+        "low": 5
+      }
+    }
+  ]
+}

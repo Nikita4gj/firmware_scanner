@@ -27,3 +27,18 @@ def create_socket_file(path):
     finally:
         sock.close()
         os.chdir(cwd)
+
+
+def _load_elfgen():
+    """testdata/elfgen.py — генератор маленьких ELF, общий с make_trees.py."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "testdata" / "elfgen.py"
+    spec = importlib.util.spec_from_file_location("elfgen", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+make_elf = _load_elfgen().make_elf

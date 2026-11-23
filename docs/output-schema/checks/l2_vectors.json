@@ -1,0 +1,592 @@
+[
+  {
+    "name": "one_hit",
+    "about": "одно совпадение: offset - начало совпадения целиком, а не версии",
+    "input_hex": "00014f70656e53534c20332e302e323220323520417567203230323600",
+    "signatures": [
+      {
+        "id": "openssl-version",
+        "name": "openssl",
+        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+[a-z]?) +[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openssl-version",
+        "version": "3.0.22",
+        "offset": 2,
+        "match": "OpenSSL 3.0.22 25 Aug 2026"
+      }
+    ]
+  },
+  {
+    "name": "same_version_twice",
+    "about": "одна сигнатура, одна версия дважды - остаётся первое",
+    "input_hex": "6c696768747470642f312e342e3835007878006c696768747470642f312e342e3835202873736c29",
+    "signatures": [
+      {
+        "id": "lighttpd-version",
+        "name": "lib",
+        "pattern": "lighttpd/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "lighttpd-version",
+        "version": "1.4.85",
+        "offset": 0,
+        "match": "lighttpd/1.4.85"
+      }
+    ]
+  },
+  {
+    "name": "two_versions",
+    "about": "одна сигнатура, две версии - две находки в порядке offset",
+    "input_hex": "6c69626375726c2f382e362e30006c69626375726c2f372e38332e31006c69626375726c2f382e362e30",
+    "signatures": [
+      {
+        "id": "curl-libcurl",
+        "name": "lib",
+        "pattern": "libcurl/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "curl-libcurl",
+        "version": "8.6.0",
+        "offset": 0,
+        "match": "libcurl/8.6.0"
+      },
+      {
+        "signature_id": "curl-libcurl",
+        "version": "7.83.1",
+        "offset": 14,
+        "match": "libcurl/7.83.1"
+      }
+    ]
+  },
+  {
+    "name": "signatures_by_id",
+    "about": "находки идут по id сигнатуры, внутри - по offset",
+    "input_hex": "20696e666c61746520312e332e3120436f7079726967687420313939352d32303234204d61726b2041646c65722000206465666c61746520312e332e3120436f7079726967687420313939352d32303234204a65616e2d6c6f7570204761696c6c7920",
+    "signatures": [
+      {
+        "id": "zlib-inflate",
+        "name": "lib",
+        "pattern": " inflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Mark Adler"
+      },
+      {
+        "id": "zlib-deflate",
+        "name": "lib",
+        "pattern": " deflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Jean-loup Gailly"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "zlib-deflate",
+        "version": "1.3.1",
+        "offset": 47,
+        "match": " deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly"
+      },
+      {
+        "signature_id": "zlib-inflate",
+        "version": "1.3.1",
+        "offset": 0,
+        "match": " inflate 1.3.1 Copyright 1995-2024 Mark Adler"
+      }
+    ]
+  },
+  {
+    "name": "nul_padding",
+    "about": "\\x00+ съедает выравнивание, как в mips-сборке dnsmasq",
+    "input_hex": "436f707972696768742028632920323030302d323032362053696d6f6e204b656c6c657900000000322e393300000000446e736d617371",
+    "signatures": [
+      {
+        "id": "dnsmasq-copyright",
+        "name": "lib",
+        "pattern": "Copyright \\(c\\) 2000-[0-9]{4} Simon Kelley\\x00+([0-9]+\\.[0-9]+)\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dnsmasq-copyright",
+        "version": "2.93",
+        "offset": 0,
+        "match": "Copyright (c) 2000-2026 Simon Kelley\\x00\\x00\\x00\\x002.93\\x00"
+      }
+    ]
+  },
+  {
+    "name": "greedy_leftmost",
+    "about": "совпадения не пересекаются, поиск продолжается с конца предыдущего; квантификаторы жадные",
+    "input_hex": "76312e322e332e342076312e32",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "v([0-9]+(?:\\.[0-9]+){0,3})"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "1.2.3.4",
+        "offset": 0,
+        "match": "v1.2.3.4"
+      },
+      {
+        "signature_id": "s",
+        "version": "1.2",
+        "offset": 9,
+        "match": "v1.2"
+      }
+    ]
+  },
+  {
+    "name": "no_overlap",
+    "about": "из aaaa выходит одно совпадение, а не три",
+    "input_hex": "7861616161",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "a(a+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "aaa",
+        "offset": 1,
+        "match": "aaaa"
+      }
+    ]
+  },
+  {
+    "name": "alternation_leftmost_first",
+    "about": "в (?:...|...) выигрывает первая подходящая ветка, а не самая длинная",
+    "input_hex": "76657220312e322d726331",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "ver ([0-9]+\\.[0-9]+(?:-rc|-rc1))"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "1.2-rc",
+        "offset": 0,
+        "match": "ver 1.2-rc"
+      }
+    ]
+  },
+  {
+    "name": "bad_version_skipped",
+    "about": "версия с символом вне правила 9.5 пропускается, следующее совпадение - нет",
+    "input_hex": "7840616220782d6162",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "x([a-z@-]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "-ab",
+        "offset": 5,
+        "match": "x-ab"
+      }
+    ]
+  },
+  {
+    "name": "version_charset_edges",
+    "about": "все разрешённые символы версии",
+    "input_hex": "563d417a30392b2e5f7e2d3b",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "V=([A-Za-z0-9+._~-]+);"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "Az09+._~-",
+        "offset": 0,
+        "match": "V=Az09+._~-;"
+      }
+    ]
+  },
+  {
+    "name": "nul_in_match_binary_around",
+    "about": "вокруг байты не из UTF-8, в совпадении нулевой байт: он экранируется по правилу 3",
+    "input_hex": "fffe42757379426f782076312e33362e31002832303234291b",
+    "signatures": [
+      {
+        "id": "busybox-banner",
+        "name": "lib",
+        "pattern": "BusyBox v([0-9]+\\.[0-9]+\\.[0-9]+)\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "busybox-banner",
+        "version": "1.36.1",
+        "offset": 2,
+        "match": "BusyBox v1.36.1\\x00"
+      }
+    ]
+  },
+  {
+    "name": "non_ascii_bytes_never_match",
+    "about": "шаблон только из ASCII: байт 0xC3 0xBF (U+00FF) в данных не совпадает с классом [a-z]",
+    "input_hex": "76c3bf31207632",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "v([a-z0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "2",
+        "offset": 5,
+        "match": "v2"
+      }
+    ]
+  },
+  {
+    "name": "long_match_truncated",
+    "about": "совпадение длиннее 512 режется по правилу 5, offset тот же",
+    "input_hex": "2e2e2e4b7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a7a312e30",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "Kz{600}([0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "s",
+        "version": "1.0",
+        "offset": 3,
+        "match": "Kzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+        "match_truncated": true
+      }
+    ]
+  },
+  {
+    "name": "case_sensitive",
+    "about": "регистр важен: openssl не OpenSSL",
+    "input_hex": "6f70656e73736c20332e302e312031204a616e2032303230",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": []
+  },
+  {
+    "name": "nothing",
+    "about": "пусто",
+    "input_hex": "",
+    "signatures": [
+      {
+        "id": "s",
+        "name": "lib",
+        "pattern": "x([0-9]+)"
+      }
+    ],
+    "hits": []
+  },
+  {
+    "name": "near_miss_lua_ident",
+    "about": "lua: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46005f47004c756120352e31005f56455253494f4e00244c7561417574686f72733a20522e204965727573616c696d736368792c204c2e20482e206465204669677565697265646f2c20572e2043656c65732024004c756120352e332e3500244c756156657273696f6e3a204c756120352e332e352020436f707972696768742028432920313939342d32303138204c75612e6f726700ff",
+    "signatures": [
+      {
+        "id": "lua-ident",
+        "name": "lua",
+        "pattern": "\\$Lua(?:Version)?: Lua ([0-9]+\\.[0-9]+\\.[0-9]+) +Copyright \\(C\\) 1994-[0-9]{4} Lua\\.org"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "lua-ident",
+        "version": "5.3.5",
+        "offset": 98,
+        "match": "$LuaVersion: Lua 5.3.5  Copyright (C) 1994-2018 Lua.org"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_ncurses_version",
+    "about": "ncurses: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46006e63757273657320362e34006e63757273657320362e342e32303232004e43555253455320362e342e3230323231323331006e63757273657320362e342e32303232313233310000ff",
+    "signatures": [
+      {
+        "id": "ncurses-version",
+        "name": "ncurses",
+        "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "ncurses-version",
+        "version": "6.4",
+        "offset": 55,
+        "match": "ncurses 6.4.20221231\\x00"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_libpcap_version",
+    "about": "libpcap: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46006c6962706361702076657273696f6e20312e31312e302d5052452d474954006c6962706361702076657273696f6e202573006c6962706361702076657273696f6e20312e3130006c6962706361702076657273696f6e20312e31302e34202800ff",
+    "signatures": [
+      {
+        "id": "libpcap-version",
+        "name": "libpcap",
+        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpcap-version",
+        "version": "1.10.4",
+        "offset": 76,
+        "match": "libpcap version 1.10.4 ("
+      }
+    ]
+  },
+  {
+    "name": "near_miss_openvpn_title",
+    "about": "openvpn: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c460053696e6365204f70656e56504e20322e312c20272d2d7363726970742d7365637572697479203227206f72206869676865722069732072657175697265640077696c6c2062652072656d6f76656420696e204f70656e56504e20322e372e004f70656e56504e202573004f70656e56504e20322e352e38206d6970732d6f70656e7772742d6c696e75782d676e75205b00ff",
+    "signatures": [
+      {
+        "id": "openvpn-title",
+        "name": "openvpn",
+        "pattern": "OpenVPN ([0-9]+\\.[0-9]+\\.[0-9]+) [a-z0-9_]+(?:-[a-z0-9_.]+){1,3} \\["
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openvpn-title",
+        "version": "2.5.8",
+        "offset": 111,
+        "match": "OpenVPN 2.5.8 mips-openwrt-linux-gnu ["
+      }
+    ]
+  },
+  {
+    "name": "near_miss_nginx_version",
+    "about": "nginx: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46006e67696e782f006e67696e782f2573006e67696e782f312e3235006e67696e782f312e32352e302d646576006e67696e782f312e32352e30202800ff",
+    "signatures": [
+      {
+        "id": "nginx-version",
+        "name": "nginx",
+        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "nginx-version",
+        "version": "1.25.0",
+        "offset": 49,
+        "match": "nginx/1.25.0 ("
+      }
+    ]
+  },
+  {
+    "name": "near_miss_miniupnpd_server",
+    "about": "miniupnpd: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46004d696e6955506e50642f322e332e33006d696e6975706e70642f322e332e330055506e502f312e31204d696e6955506e50642f25730055506e502f322e30204d696e6955506e50642f322e332e330055506e502f312e31204d696e6955506e50642f322e332e3300ff",
+    "signatures": [
+      {
+        "id": "miniupnpd-server",
+        "name": "miniupnpd",
+        "pattern": "UPnP/1\\.[01] MiniUPnPd/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "miniupnpd-server",
+        "version": "2.3.3",
+        "offset": 84,
+        "match": "UPnP/1.1 MiniUPnPd/2.3.3"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_strongswan_charon",
+    "about": "strongswan: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46005374617274696e67207374726f6e675377616e202573204950736563205b737461727465725d2e2e2e00287374726f6e675377616e20352e392e31342c20006461656d6f6e20287374726f6e675377616e2025732c20006461656d6f6e20287374726f6e675377616e20352e392e31342c2000ff",
+    "signatures": [
+      {
+        "id": "strongswan-charon",
+        "name": "strongswan",
+        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), "
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "strongswan-charon",
+        "version": "5.9.14",
+        "offset": 92,
+        "match": "daemon (strongSwan 5.9.14, "
+      }
+    ]
+  },
+  {
+    "name": "near_miss_gnutls_debug_log",
+    "about": "gnutls: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c4600476e75544c5320332e382e3500456e61626c656420476e75544c53202573206c6f6767696e672e2e2e00456e61626c656420476e75544c5320332e38206c6f6767696e672e2e2e00456e61626c656420476e75544c5320332e382e35206c6f6767696e672e2e2e00ff",
+    "signatures": [
+      {
+        "id": "gnutls-debug-log",
+        "name": "gnutls",
+        "pattern": "Enabled GnuTLS ([0-9]+\\.[0-9]+\\.[0-9]+) logging\\.\\.\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "gnutls-debug-log",
+        "version": "3.8.5",
+        "offset": 77,
+        "match": "Enabled GnuTLS 3.8.5 logging..."
+      }
+    ]
+  },
+  {
+    "name": "near_miss_dropbear_ident",
+    "about": "dropbear: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46005353482d322e302d64726f70626561720d0a005353482d322e302d64726f70626561725f2573005353482d322e302d4f70656e5353485f392e39005353482d322e302d64726f70626561725f323032322e383300ff",
+    "signatures": [
+      {
+        "id": "dropbear-ident",
+        "name": "dropbear",
+        "pattern": "SSH-2\\.0-dropbear_([0-9]{4}\\.[0-9]{2})"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-ident",
+        "version": "2022.83",
+        "offset": 64,
+        "match": "SSH-2.0-dropbear_2022.83"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_dropbear_version",
+    "about": "dropbear: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c4600756e6b6e6f776e0044726f70626561722053534820636c69656e742076257300323032322e3832000044726f7062656172206d756c74692d707572706f736500323032342e38360044726f70626561722053534820636c69656e742076257300ff",
+    "signatures": [
+      {
+        "id": "dropbear-version",
+        "name": "dropbear",
+        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-version",
+        "version": "2024.86",
+        "offset": 69,
+        "match": "2024.86\\x00Dropbear SSH client v%s"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_avahi_starting",
+    "about": "avahi: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c46002573202573207374617274696e672075702e00536572766572207374617274757020636f6d706c6574652e00257320302e3820737461727465642e00257320302e392d726335207374617274696e672075702e00ff",
+    "signatures": [
+      {
+        "id": "avahi-starting",
+        "name": "avahi",
+        "pattern": "%s ([0-9]+\\.[0-9]+(?:-rc[0-9]+)?) starting up\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "avahi-starting",
+        "version": "0.9-rc5",
+        "offset": 65,
+        "match": "%s 0.9-rc5 starting up."
+      }
+    ]
+  },
+  {
+    "name": "near_miss_samba_server_string",
+    "about": "samba: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c460053414d42415f342e31382e385f53414d424134004053414d42415f342e31382e3800556e69780053616d626120257300342e31380053616d62612025730000342e31382e31310053616d62612025730000ff",
+    "signatures": [
+      {
+        "id": "samba-server-string",
+        "name": "samba",
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)\\x00+Samba %s\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "samba-server-string",
+        "version": "4.18.11",
+        "offset": 67,
+        "match": "\\x004.18.11\\x00Samba %s\\x00"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_libevent_version",
+    "about": "libevent: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c4600322e312e3132006c69626576656e742d322e312e736f2e3700322e312e382d626574610000322e312d737461626c650000322e312e31322d737461626c650000ff",
+    "signatures": [
+      {
+        "id": "libevent-version",
+        "name": "libevent",
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)-stable\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libevent-version",
+        "version": "2.1.12",
+        "offset": 53,
+        "match": "\\x002.1.12-stable\\x00"
+      }
+    ]
+  },
+  {
+    "name": "near_miss_glibc_banner",
+    "about": "glibc: похожие строки из бинарников и соседних форматов не совпадают, совпадает только настоящая",
+    "input_hex": "7f454c4600474c4942435f322e333100474c4942435f5052495641544500474e552043204c6962726172790072656c656173652076657273696f6e20322e33362e0a00474e552043204c6962726172792028474e55206c6962632920737461626c652072656c656173652076657273696f6e20322e33362e00ff",
+    "signatures": [
+      {
+        "id": "glibc-banner",
+        "name": "glibc",
+        "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "glibc-banner",
+        "version": "2.36",
+        "offset": 67,
+        "match": "GNU C Library (GNU libc) stable release version 2.36."
+      }
+    ]
+  }
+]

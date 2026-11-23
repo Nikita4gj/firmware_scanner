@@ -9,6 +9,10 @@
 | Примеры | [`examples/ok.json`](examples/ok.json), [`examples/partial.json`](examples/partial.json) |
 | Правила кодом (Python, только stdlib) | [`checks/rules.py`](checks/rules.py) |
 | Общие векторы экранирования для обеих реализаций | [`checks/escape_vectors.json`](checks/escape_vectors.json) |
+| Общие векторы разбора базы opkg (L1) | [`checks/opkg_vectors.json`](checks/opkg_vectors.json) |
+| Общие векторы поиска строк версий (L2) | [`checks/l2_vectors.json`](checks/l2_vectors.json) |
+| Общие векторы L3: SONAME, наборы имён и разбор ELF | [`checks/l3_vectors.json`](checks/l3_vectors.json), [`checks/elf_vectors.json`](checks/elf_vectors.json) |
+| Сигнатуры L2 и L3 | [`signatures/`](../../signatures), [`signatures/l3/`](../../signatures/l3) |
 | Проверка схемы, примеров и правил | [`checks/check_rules.py`](checks/check_rules.py) |
 | Что платформа просит в версии 0.3.0 и зачем | [`next-0.3.0.md`](next-0.3.0.md) |
 
@@ -32,13 +36,13 @@ file_errors[]    ошибки по файлам и каталогам, по path
 
 | Поле | Что это |
 |---|---|
-| `layer` | какой слой нашёл |
-| `kind` | `opkg_record`, `version_string`, `soname`, `needed`, `symbol_set` |
+| `layer` | какой слой нашёл: `L1`, `L2` или `L3` |
+| `kind` | что нашёл: `opkg_record` (L1), `version_string` (L2), `soname`, `needed` или `symbol_set` (L3; `needed` пока не выводится) |
 | `path` | путь внутри входного каталога: через `/`, без ведущего `/`, без частей `.` и `..` |
 | `offset` | первый байт находки в исходном файле, или `null`, если одного места нет (у `symbol_set`) |
 | `match` | найденный фрагмент, от 1 до 512 символов |
 | `match_truncated` | есть только со значением `true`, если `match` обрезан |
-| `signature_id` | необязательное: сигнатура из `signatures/` (L2) |
+| `signature_id` | необязательное: сигнатура из `signatures/` (L2) или `signatures/l3/` (L3) |
 
 Все строки, взятые из прошивки (`path`, `input.path`, `match`), записываются одной функцией экранирования. Байты не из UTF-8, обратный слэш, управляющие символы и разделители строк превращаются в `\xNN`, остальное остаётся как есть ([правило 3](rules.md#3-экранирование-строк-из-прошивки)).
 
@@ -54,6 +58,18 @@ file_errors[]    ошибки по файлам и каталогам, по path
 | `unsupported_format` | `unsupported file format` |
 | `too_large` | `file is too large` |
 | `timeout` | `processing timed out` |
+
+## Как запускать
+
+```
+BINORIQ_SIGNATURES_DIR=/opt/binoriq/signatures binoriq_cli <каталог>
+```
+
+- Ровно один аргумент: распакованный каталог. Путь передаётся байтами как есть, нормализовать его не нужно, в `input.path` он попадает экранированным по правилу 3. Другое число аргументов даёт код 2.
+- Не от root: при `geteuid() == 0` ядро выходит с кодом 2 ([правило 4.7](rules.md#4-обход-и-ошибки)).
+- `BINORIQ_SIGNATURES_DIR` - каталог с сигнатурами той же версии ядра: `signatures/*.json` (L2) и `signatures/l3/*.json` (L3). Без переменной ядро ищет `signatures/` по пути к исходникам на машине, где его собрали. В образе платформы этого пути нет, поэтому переменная обязательна, а иначе код 3 (`cannot load signatures`). Сигнатуры - часть ядра, их поставляют вместе с бинарником.
+- stdout - только JSON по схеме, при кодах 0 и 1. stderr - для людей: подробности ошибок по файлам (правило 6) и причина кодов 2 и 3. Его не парсят: формат не входит в договор.
+- Эталон на Python вызывается так же: `binoriq-ref <каталог>`, вывод в stdout побайтово тот же.
 
 ## Коды возврата
 
