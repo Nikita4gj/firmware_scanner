@@ -30,6 +30,8 @@ compile_commands.json
 
 # Прошивки для замеров качает bench/fetch.sh, в репозиторий их не кладём
 /bench/images/
+/bench/rootfs/
+/bench/out/
 
 # Python (reference/)
 .venv/
