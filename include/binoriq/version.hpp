@@ -3,7 +3,5 @@
 #include <string_view>
 
 namespace binoriq {
-
-std::string_view version() noexcept;
-
+    [[nodiscard]] std::string_view version() noexcept;
 }
