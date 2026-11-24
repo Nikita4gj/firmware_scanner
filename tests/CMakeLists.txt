@@ -48,6 +48,7 @@ add_executable(unit_tests
     utility_tests/Fd_tests.cpp
     utility_tests/file_tests.cpp
     utility_tests/FileErrors_tests.cpp
+    utility_tests/append_move_tests.cpp
     helpers/test_dir.cpp
     helpers/printers.cpp
     elf_tests/ElfFile_tests.cpp
