@@ -52,6 +52,7 @@ add_library(binoriq_core STATIC
     lib/report/report_path.cpp
     lib/cli/run.cpp
     lib/layers/l1/upstream_version.cpp
+    lib/layers/l1/Block.cpp
     )
 add_library(binoriq::core ALIAS binoriq_core)
 
