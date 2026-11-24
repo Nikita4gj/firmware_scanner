@@ -35,6 +35,10 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     #* Абсолютные не годятся: путь вставляется в регулярку без экранирования,
     #* и «+» или «(» в пути к проекту молча обнуляют отчёт.
     set(BINORIQ_GCOVR_ARGS
+        "--merge-lines"
+        "--exclude-throw-branches"
+        "--exclude-unreachable-branches"
+        "--merge-mode-functions=separate"
         "-f" "src/"
         "-f" "include/"
         #* Режет обход дерева до запуска gcov

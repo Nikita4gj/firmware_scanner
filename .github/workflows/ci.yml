@@ -45,10 +45,16 @@ jobs:
           key: ccache-${{ matrix.config }}-${{ matrix.compiler }}
 
       - name: Install dependencies
-        if: ${{ matrix.extra_packages != '' || matrix.config == 'coverage' }}
+        if: ${{ matrix.extra_packages != '' }}
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y ${{ matrix.extra_packages }} ${{ matrix.config == 'coverage' && 'gcovr' || '' }}
+          sudo apt-get install -y ${{ matrix.extra_packages }}
+
+      - name: Install gcovr
+        if: ${{ matrix.config == 'coverage' }}
+        run: |
+          pipx install gcovr==8.6
+          gcovr --version
 
       - name: Run workflows
         id: run
