@@ -2,6 +2,7 @@
 
 #include <binoriq/report/ReportErrors.hpp>
 #include <binoriq/report/escape.hpp>
+#include <binoriq/layers/Layer.hpp>
 
 #include <string_view>
 #include <optional>
@@ -24,13 +25,11 @@ namespace binoriq::report {
         partial = 1  //* Есть file_errors, код возврата 1
     };
 
-    enum class Layer : int
-    {
-        l1 = 1,
-        l2 = 2,
-        l3 = 3,
-        l4 = 4
-    };
+    [[nodiscard]] std::string_view status_text(Status status) noexcept;
+
+    using binoriq::layers::Layer;
+
+    [[nodiscard]] std::string_view layer_text(Layer layer) noexcept;
 
     enum class Confidence : int
     {
@@ -39,14 +38,19 @@ namespace binoriq::report {
         low    = 3
     };
 
+    [[nodiscard]] std::string_view confidence_text(Confidence confidence) noexcept;
+
     enum class MatchKind : int
     {
         opkg_record    = 1,
-        version_string = 2,
-        soname         = 3,
-        needed         = 4,
-        symbol_set     = 5
+        apk_record     = 2,
+        version_string = 3,
+        soname         = 4,
+        needed         = 5,
+        symbol_set     = 6
     };
+
+    [[nodiscard]] std::string_view kind_text(MatchKind kind) noexcept;
 
     struct Evidence
     {

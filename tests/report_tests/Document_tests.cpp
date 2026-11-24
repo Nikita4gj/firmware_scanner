@@ -24,6 +24,10 @@ namespace {
     using binoriq::report::Stats;
     using binoriq::report::Status;
     using binoriq::report::VersionRange;
+    using binoriq::report::kind_text;
+    using binoriq::report::layer_text;
+    using binoriq::report::status_text;
+    using binoriq::report::confidence_text;
 
     Evidence evidence()
     {
@@ -119,4 +123,35 @@ TEST(ComponentIdTest, UnknownVersionGivesNameAtQuestion)
     unknown.version   = std::monostate{};
 
     EXPECT_EQ(unknown.id(), "openssl@?");
+}
+
+TEST(KindTextTest, ReturnsSchemaNameForEachKind)
+{
+    EXPECT_EQ(kind_text(MatchKind::opkg_record),    "opkg_record");
+    EXPECT_EQ(kind_text(MatchKind::apk_record),     "apk_record");
+    EXPECT_EQ(kind_text(MatchKind::version_string), "version_string");
+    EXPECT_EQ(kind_text(MatchKind::soname),         "soname");
+    EXPECT_EQ(kind_text(MatchKind::needed),         "needed");
+    EXPECT_EQ(kind_text(MatchKind::symbol_set),     "symbol_set");
+}
+
+TEST(LayerTextTest, ReturnsSchemaNameForEachLayer)
+{
+    EXPECT_EQ(layer_text(Layer::l1), "L1");
+    EXPECT_EQ(layer_text(Layer::l2), "L2");
+    EXPECT_EQ(layer_text(Layer::l3), "L3");
+    EXPECT_EQ(layer_text(Layer::l4), "L4");
+}
+
+TEST(StatusTextTest, ReturnsSchemaNameForEachStatus)
+{
+    EXPECT_EQ(status_text(Status::ok),      "ok");
+    EXPECT_EQ(status_text(Status::partial), "partial");
+}
+
+TEST(ConfidenceTextTest, ReturnsSchemaNameForEachConfidence)
+{
+    EXPECT_EQ(confidence_text(Confidence::high),   "high");
+    EXPECT_EQ(confidence_text(Confidence::medium), "medium");
+    EXPECT_EQ(confidence_text(Confidence::low),    "low");
 }

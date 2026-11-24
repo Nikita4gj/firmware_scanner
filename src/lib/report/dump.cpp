@@ -6,7 +6,6 @@
 
 #include <nlohmann/json.hpp>
 
-#include <string_view>
 #include <utility>
 #include <variant>
 #include <string>
@@ -15,57 +14,6 @@ namespace {
     namespace report = binoriq::report;
 
     using nlohmann::json;
-
-    //* Названия как в схеме: layer с номером в верхнем регистре, kind буквально
-    std::string_view layer_text(report::Layer layer) noexcept
-    {
-        switch(layer)
-        {
-            case report::Layer::l1: return "L1";
-            case report::Layer::l2: return "L2";
-            case report::Layer::l3: return "L3";
-            case report::Layer::l4: return "L4";
-        }
-
-        return "";
-    }
-
-    std::string_view status_text(report::Status status) noexcept
-    {
-        switch(status)
-        {
-            case report::Status::ok:      return "ok";
-            case report::Status::partial: return "partial";
-        }
-
-        return "";
-    }
-
-    std::string_view confidence_text(report::Confidence confidence) noexcept
-    {
-        switch(confidence)
-        {
-            case report::Confidence::high:   return "high";
-            case report::Confidence::medium: return "medium";
-            case report::Confidence::low:    return "low";
-        }
-
-        return "";
-    }
-
-    std::string_view kind_text(report::MatchKind kind) noexcept
-    {
-        switch(kind)
-        {
-            case report::MatchKind::opkg_record:    return "opkg_record";
-            case report::MatchKind::version_string: return "version_string";
-            case report::MatchKind::soname:         return "soname";
-            case report::MatchKind::needed:         return "needed";
-            case report::MatchKind::symbol_set:     return "symbol_set";
-        }
-
-        return "";
-    }
 
     json json_of(const report::VersionRange& range)
     {
@@ -76,13 +24,13 @@ namespace {
     {
         json item = json::object();
 
-        item["layer"] = std::string(layer_text(evidence.layer));
-        item["kind"]  = std::string(kind_text(evidence.kind));
+        item["layer"] = std::string(report::layer_text(evidence.layer));
+        item["kind"]  = std::string(report::kind_text(evidence.kind));
         item["path"]  = evidence.path;
 
         //* В выводе у symbol_set offset есть всегда, в том числе null
-        if(evidence.offset)
-            item["offset"] = *evidence.offset;
+        if(evidence.offset.has_value())
+            item["offset"] = evidence.offset.value();
         else
             item["offset"] = nullptr;
 
@@ -92,8 +40,8 @@ namespace {
         if(evidence.match.truncated)
             item["match_truncated"] = true;
 
-        if(evidence.signature_id)
-            item["signature_id"] = *evidence.signature_id;
+        if(evidence.signature_id.has_value())
+            item["signature_id"] = evidence.signature_id.value();
 
         return item;
     }
@@ -120,8 +68,8 @@ namespace {
             component.version
         );
 
-        item["layer"]      = std::string(layer_text(component.layer));
-        item["confidence"] = std::string(confidence_text(component.confidence));
+        item["layer"]      = std::string(report::layer_text(component.layer));
+        item["confidence"] = std::string(report::confidence_text(component.confidence));
 
         json evidence = json::array();
 
