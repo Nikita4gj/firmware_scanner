@@ -22,12 +22,12 @@ namespace binoriq::utility {
 
             [[nodiscard]] int get() const noexcept;
 
-            explicit operator bool() const noexcept;
+            [[nodiscard]] explicit operator bool() const noexcept;
 
             //* Методы
 
             //* Отдаёт дескриптор, не закрывая его. Fd после этого пустой
-            int release() noexcept;
+            [[nodiscard]] int release() noexcept;
 
             //* Закрывает дескриптор, у пустого Fd ничего не делает. assert ловит EBADF:
             //* номер уже закрыт кем-то другим, то есть владение где-то нарушено

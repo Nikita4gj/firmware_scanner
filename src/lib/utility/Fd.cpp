@@ -3,6 +3,7 @@
 #include <unistd.h>
 
 #include <cassert>
+#include <utility>
 #include <cerrno>
 
 namespace binoriq::utility {
@@ -39,17 +40,15 @@ namespace binoriq::utility {
 
     int Fd::release() noexcept
     {
-        const int temp = fd_;
-        fd_ = -1;
-        return temp;
+        return std::exchange(fd_, -1);
     }
 
     void Fd::close() noexcept
     {
         if(*this)
         {
-            [[maybe_unused]] const int res = ::close(fd_);
-            assert(res == 0 || errno != EBADF);
+            [[maybe_unused]] const int result = ::close(fd_);
+            assert(result == 0 || errno != EBADF);
 
             fd_ = -1;
         }

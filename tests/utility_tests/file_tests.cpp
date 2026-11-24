@@ -284,7 +284,7 @@ TEST_F(GetFileStatTest, ReportsNotOpenNumber)
     std::error_code ec;
 
     const auto file_stat = get_file_stat(not_open, ec);
-    not_open.release();
+    std::ignore          = not_open.release();
 
     EXPECT_EQ(ec, errc::bad_file_descriptor) << ec.message();
     EXPECT_EQ(file_stat.st_mode, 0u);
