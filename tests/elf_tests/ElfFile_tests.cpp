@@ -41,7 +41,7 @@ namespace {
 
     //* Копирует Source в path_to_root / "elf". Путь задаётся параметром шаблона, потому что
     //* gtest создаёт тест конструктором по умолчанию и аргументы в него передать нельзя
-    template<const fs::path& Source>
+    template <const fs::path& Source>
     class CopiedElfTest : public TempDirTest
     {
         protected:

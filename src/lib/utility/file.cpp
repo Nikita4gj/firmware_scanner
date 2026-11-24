@@ -8,11 +8,9 @@
 #include <system_error>
 #include <filesystem>
 #include <optional>
-#include <cstdint>
 #include <cstddef>
 #include <utility>
 #include <cerrno>
-#include <vector>
 #include <limits>
 
 namespace {
@@ -89,7 +87,7 @@ namespace binoriq::utility {
         return file_info;
     }
 
-    off_t read_from_file(const Fd& fd, std::vector<uint8_t>& file_buf, off_t pos, size_t nbytes, std::error_code& ec)
+    off_t read_from_file(const Fd& fd, FileBuffer& file_buffer, off_t pos, std::size_t nbytes, std::error_code& ec)
     {
         ec.clear();
 
@@ -105,27 +103,27 @@ namespace binoriq::utility {
             return pos;
         }
 
-        if(std::numeric_limits<size_t>::max() - static_cast<size_t>(pos) < nbytes ||
-           static_cast<size_t>(pos) + nbytes > file_buf.size())
+        if(std::numeric_limits<std::size_t>::max() - static_cast<std::size_t>(pos) < nbytes ||
+           static_cast<std::size_t>(pos) + nbytes > file_buffer.size())
         {
             ec = FileErrors::buffer_too_small;
             return pos;
         }
 
-        size_t read_bytes = 0;
+        std::size_t read_bytes = 0;
 
         while(read_bytes < nbytes)
         {
-            const ssize_t res = ::pread(fd.get(), file_buf.data() + pos + read_bytes,
-                                        nbytes - read_bytes, pos + static_cast<off_t>(read_bytes));
+            const ssize_t result = ::pread(fd.get(), file_buffer.data() + pos + read_bytes,
+                                           nbytes - read_bytes, pos + static_cast<off_t>(read_bytes));
 
-            if(res == 0)
+            if(result == 0)
             {
                 ec = FileErrors::file_too_short;
                 break;
             }
 
-            if(res < 0)
+            if(result < 0)
             {
                 const int err = errno;
                 if(err == EINTR)
@@ -135,7 +133,7 @@ namespace binoriq::utility {
                 break;
             }
 
-            read_bytes += static_cast<size_t>(res);
+            read_bytes += static_cast<std::size_t>(result);
         }
 
         return pos + static_cast<off_t>(read_bytes);

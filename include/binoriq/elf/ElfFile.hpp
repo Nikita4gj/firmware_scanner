@@ -40,7 +40,7 @@ namespace binoriq::elf {
 
             //* Создание и копирование
 
-            explicit ElfFile  (std::filesystem::path path_to_elf, SecretToken token) noexcept;
+            explicit ElfFile  (std::filesystem::path path_to_elf, SecretToken token);
 
             ElfFile           (const ElfFile&)     = delete;
             ElfFile& operator=(const ElfFile&)     = delete;

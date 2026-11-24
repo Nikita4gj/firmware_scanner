@@ -17,32 +17,30 @@
 #include <filesystem>
 #include <optional>
 #include <cstddef>
-#include <cstdint>
 #include <string>
 #include <memory>
-#include <vector>
 #include <tuple>
 
 namespace {
     namespace fs   = std::filesystem;
     namespace lief = LIEF::ELF;
 
-    constexpr size_t MAX_FILE_SIZE = 1 << 29; //* 512 МиБ
+    constexpr std::size_t MAX_FILE_SIZE = std::size_t{512} << 20; //* 512 МиБ
 
-    //* ELF целиком в file_buf. Магия проверяется до размера: большой файл без
+    //* ELF целиком в file_buffer. Магия проверяется до размера: большой файл без
     //* магии не ELF, а не file_too_large. Чтение идёт с начала, магия в том
     //* числе: четыре лишних байта проще отдельной склейки
-    bool read_elf_file(const fs::path& path_to_elf, std::vector<uint8_t>& file_buf, std::error_code& ec)
+    bool read_elf_file(const fs::path& path_to_elf, binoriq::utility::FileBuffer& file_buffer, std::error_code& ec)
     {
         ec.clear();
-        file_buf.clear();
+        file_buffer.clear();
 
         const std::optional<binoriq::utility::RegularFile> file = binoriq::utility::open_regular_file(path_to_elf, ec);
 
-        if(!file)
+        if(!file.has_value())
             return false;
 
-        if(!binoriq::elf::has_elf_magic(*file, ec))
+        if(!binoriq::elf::has_elf_magic(file.value(), ec))
             return false;
 
         if(file->size > MAX_FILE_SIZE)
@@ -51,40 +49,40 @@ namespace {
             return false;
         }
 
-        file_buf.resize(file->size);
+        file_buffer.resize(file->size);
 
-        std::ignore = binoriq::utility::read_from_file(file->fd, file_buf, 0, file->size, ec);
+        std::ignore = binoriq::utility::read_from_file(file->fd, file_buffer, 0, file->size, ec);
 
         return !ec;
     }
 
-    bool check_valid_elf_header(const lief::Binary& elf_binary)
+    [[nodiscard]] bool check_valid_elf_header(const lief::Binary& elf_binary) noexcept
     {
         return elf_binary.type() != lief::Header::CLASS::NONE;
     }
 
-    bool check_program_header_count(const lief::Binary& elf_binary)
+    [[nodiscard]] bool check_program_header_count(const lief::Binary& elf_binary) noexcept
     {
         return elf_binary.segments().size() == elf_binary.header().numberof_segments();
     }
 
-    bool check_dynamic_entries(const lief::Binary& elf_binary)
+    [[nodiscard]] bool check_dynamic_entries(const lief::Binary& elf_binary) noexcept
     {
         return !(elf_binary.has(lief::Segment::TYPE::DYNAMIC) && elf_binary.dynamic_entries().empty());
     }
 }
 
 namespace binoriq::elf {
-    ElfFile::ElfFile(fs::path path_to_elf, [[maybe_unused]] SecretToken token) noexcept
+    ElfFile::ElfFile(fs::path path_to_elf, [[maybe_unused]] SecretToken token)
             : path_to_elf_(std::move(path_to_elf)), soname_{NO_SONAME} {}
 
     std::optional<ElfFile> ElfFile::create(fs::path path_to_elf, std::error_code& ec)
     {
         ec.clear();
 
-        std::vector<uint8_t> file_buf;
+        utility::FileBuffer file_buffer;
 
-        if(!read_elf_file(path_to_elf, file_buf, ec))
+        if(!read_elf_file(path_to_elf, file_buffer, ec))
             return std::nullopt;
 
         static const lief::ParserConfig parser_conf = lief::ParserConfig
@@ -104,7 +102,7 @@ namespace binoriq::elf {
             return true;
         }();
 
-        auto stream = std::make_unique<LIEF::VectorStream>(std::move(file_buf));
+        auto stream = std::make_unique<LIEF::VectorStream>(std::move(file_buffer));
 
         std::unique_ptr<const lief::Binary> elf_binary = lief::Parser::parse(std::move(stream), parser_conf);
 
@@ -132,9 +130,9 @@ namespace binoriq::elf {
         if(auto soname =
             elf_binary->get(lief::DynamicEntry::TAG::SONAME); soname != nullptr)
         {
-            if(auto temp_soname = soname->cast<lief::DynamicSharedObject>();
-                temp_soname)
-                elf.soname_ = temp_soname->name();
+            if(auto dynamic_so = soname->cast<lief::DynamicSharedObject>();
+                dynamic_so != nullptr)
+                elf.soname_ = dynamic_so->name();
         }
 
         elf.exports_.reserve(elf_binary->dynamic_symbols().size() / 2);
@@ -142,17 +140,17 @@ namespace binoriq::elf {
 
         for(const auto& symbol : elf_binary->dynamic_symbols())
         {
-            ElfFile::Symbol temp{.name = symbol.name(), .version_name = std::string{NO_VERSION}};
+            ElfFile::Symbol entry{.name = symbol.name(), .version_name = std::string{NO_VERSION}};
 
             if(auto version = symbol.symbol_version();
                 version != nullptr && version->has_auxiliary_version()
             )
-                temp.version_name = version->symbol_version_auxiliary()->name();
+                entry.version_name = version->symbol_version_auxiliary()->name();
 
             if(symbol.is_exported())
-                elf.exports_.emplace_back(std::move(temp));
+                elf.exports_.emplace_back(std::move(entry));
             else if(symbol.is_imported())
-                elf.imports_.emplace_back(std::move(temp));
+                elf.imports_.emplace_back(std::move(entry));
         }
 
         return {std::move(elf)};

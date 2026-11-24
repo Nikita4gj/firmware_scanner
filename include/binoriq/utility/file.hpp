@@ -14,6 +14,8 @@
 
 //* Обёртки над вызовами POSIX для работы с файлом. Ошибки ОС кладутся в ec в generic_category
 namespace binoriq::utility {
+    using FileBuffer = std::vector<std::uint8_t>;
+
     //* Открывает файл с флагами open(2). При ошибке Fd пустой, errno в ec
     [[nodiscard]] Fd open_file(const std::filesystem::path& path_to_file, int flags, std::error_code& ec);
 
@@ -38,10 +40,10 @@ namespace binoriq::utility {
     //* bad_file_descriptor для пустого Fd или errno от fstat
     [[nodiscard]] struct stat get_file_stat(const Fd& fd, std::error_code& ec);
 
-    //* Читает nbytes байт с позиции pos файла в file_buf, начиная с индекса pos.
+    //* Читает nbytes байт с позиции pos файла в file_buffer, начиная с индекса pos.
     //* Всегда возвращает позицию после прочитанного, в том числе при ошибке. Если ничего не прочитано, это pos.
     //* Ошибки в ec: bad_file_descriptor для пустого Fd; invalid_argument при pos < 0;
-    //* buffer_too_small, если pos + nbytes не помещается в file_buf; file_too_short, если файл
+    //* buffer_too_small, если pos + nbytes не помещается в file_buffer; file_too_short, если файл
     //* кончился раньше; errno от pread в generic_category
-    [[nodiscard]] off_t read_from_file(const Fd& fd, std::vector<uint8_t>& file_buf, off_t pos, size_t nbytes, std::error_code& ec);
+    [[nodiscard]] off_t read_from_file(const Fd& fd, FileBuffer& file_buffer, off_t pos, std::size_t nbytes, std::error_code& ec);
 }
