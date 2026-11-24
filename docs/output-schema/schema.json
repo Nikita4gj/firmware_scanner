@@ -256,9 +256,10 @@
           "$ref": "#/$defs/layer"
         },
         "kind": {
-          "description": "Что за находка. opkg_record: запись в базе opkg (L1). version_string: строка версии вроде «OpenSSL 1.1.1k» (L2). soname: DT_SONAME (L3). needed: DT_NEEDED (L3, пока не выводится). symbol_set: набор имён функций из .dynsym (L3).",
+          "description": "Что за находка. opkg_record: запись в базе opkg (L1). apk_record: запись в базе apk (L1). version_string: строка версии вроде «OpenSSL 1.1.1k» (L2). soname: DT_SONAME (L3). needed: DT_NEEDED (L3, пока не выводится). symbol_set: набор имён функций из .dynsym (L3).",
           "enum": [
             "opkg_record",
+            "apk_record",
             "version_string",
             "soname",
             "needed",
