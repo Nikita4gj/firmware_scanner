@@ -8,10 +8,14 @@ namespace binoriq::walk {
     struct WalkError
     {
         std::filesystem::path path;
-        std::error_code ec;
+        std::error_code       ec;
 
         bool operator==(const WalkError&) const noexcept = default;
-        explicit operator bool() const noexcept { return static_cast<bool>(ec); }
+
+        [[nodiscard]] explicit operator bool() const noexcept
+        {
+            return static_cast<bool>(ec);
+        }
     };
 
     using Errors = std::vector<WalkError>;
