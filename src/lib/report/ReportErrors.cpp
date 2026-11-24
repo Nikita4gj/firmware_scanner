@@ -1,9 +1,10 @@
 #include <binoriq/report/ReportErrors.hpp>
+#include <binoriq/utility/FileErrors.hpp>
 #include <binoriq/elf/ElfErrors.hpp>
 
-#include <stdexcept>
 #include <system_error>
 #include <string_view>
+#include <stdexcept>
 #include <string>
 
 namespace {
@@ -21,9 +22,11 @@ namespace {
         return ec == binoriq::elf::ElfErrors::file_parse_failed;
     }
 
+    //* Превышение предела: у ELF свой предел разбора, у файла, который читается целиком
+    //* (база пакетов), — предел вызывающего в FileErrors
     bool is_too_large(const std::error_code& ec) noexcept
     {
-        return ec == binoriq::elf::ElfErrors::file_too_large;
+        return ec == binoriq::elf::ElfErrors::file_too_large || ec == binoriq::utility::FileErrors::file_too_large;
     }
 
     class ReportCategory final : public std::error_category
@@ -84,7 +87,7 @@ namespace binoriq::report {
     }
 
     //* Порядок проверок — правило 4.6: особые классы раньше, read_failed последним.
-    //* Сравнивать с std::errc и ElfErrors можно через operator==: у их категорий
+    //* Сравнивать с std::errc, ElfErrors и FileErrors можно через operator==: у их категорий
     //* equivalent смотрит на код, а не на наш enum
     ReportErrors to_report_error(const std::error_code& ec)
     {

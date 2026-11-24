@@ -211,7 +211,7 @@ namespace binoriq::report {
         std::size_t length = 0;
         std::size_t index  = 0;
 
-        std::optional<Match> res = std::nullopt;
+        std::optional<Match> result = std::nullopt;
 
         for(const auto& [escaped, first_raw] : first_by_escaped)
         {
@@ -220,11 +220,11 @@ namespace binoriq::report {
 
             if(length + piece_length <= limit)
             {
-                if(!res.has_value())
-                    res.emplace();
+                if(!result.has_value())
+                    result.emplace();
 
-                res->text += piece;
-                length    += piece_length;
+                result->text += piece;
+                length       += piece_length;
                 ++index;
 
                 continue;
@@ -233,10 +233,10 @@ namespace binoriq::report {
             if(index == 0)
                 return escape_truncated(first_raw, limit);
 
-            res->truncated = true;
-            return res;
+            result->truncated = true;
+            return result;
         }
 
-        return res;
+        return result;
     }
 }

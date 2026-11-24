@@ -1,12 +1,16 @@
+#include <binoriq/scan/FirmwareScanner.hpp>
 #include <binoriq/report/ReportErrors.hpp>
+#include <binoriq/scan/ScanResult.hpp>
 #include <binoriq/elf/ElfErrors.hpp>
+#include <binoriq/report/escape.hpp>
+#include <binoriq/layers/Observation.hpp>
+#include <binoriq/layers/l1/Package.hpp>
 #include <binoriq/report/build.hpp>
-#include <binoriq/report/scan.hpp>
 #include <binoriq/report/dump.hpp>
-#include <binoriq/version.hpp>
 #include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
+#include <binoriq/version.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -25,13 +29,14 @@ namespace {
 
     using namespace binoriq::test;
 
+    using binoriq::scan::FirmwareScanner;
     using binoriq::report::build_document;
     using binoriq::report::ReportErrors;
-    using binoriq::report::ScanResult;
+    using binoriq::scan::ScanResult;
     using binoriq::report::FileError;
-    using binoriq::report::ScanError;
-    using binoriq::report::scan;
+    using binoriq::scan::ScanError;
     using binoriq::report::dump;
+    using binoriq::report::escape;
     using binoriq::report::Document;
     using binoriq::report::Status;
     using binoriq::report::Stats;
@@ -48,21 +53,24 @@ namespace {
 
 TEST_F(BuildDocumentTest, BuildsWithoutErrors)
 {
-    ASSERT_NO_FATAL_FAILURE(create_dir(path_to_root / "rootfs"));
-    ASSERT_NO_FATAL_FAILURE(create_dir(path_to_root / "rootfs" / "bin"));
-    ASSERT_NO_FATAL_FAILURE(create_file(path_to_root / "rootfs" / "bin" / "one", ELF_MAGIC));
-    ASSERT_NO_FATAL_FAILURE(create_file(path_to_root / "rootfs" / "top.txt"));
+    const fs::path root = path_to_root / "rootfs";
+
+    ASSERT_NO_FATAL_FAILURE(create_dir(root));
+    ASSERT_NO_FATAL_FAILURE(create_dir(root / "bin"));
+    ASSERT_NO_FATAL_FAILURE(create_file(root / "bin" / "one", ELF_MAGIC));
+    ASSERT_NO_FATAL_FAILURE(create_file(root / "top.txt"));
 
     std::error_code ec;
 
-    const auto scanned = scan(path_to_root / "rootfs", ec);
+    const auto scanned = FirmwareScanner{}.scan(root, ec);
 
+    EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(scanned.has_value()) << ec.message();
 
-    const auto document = build_document(*scanned, "rootfs");
+    const auto document = build_document(*scanned, root);
 
     EXPECT_EQ(document, (Document{
-        .input           = "rootfs",
+        .input           = escape(root.native()),
         .status          = Status::ok,
         .stats           = { .files_seen = 2, .elf_files = 1, .files_with_errors = 0 },
         .components      = {},
@@ -86,11 +94,12 @@ TEST_F(BuildDocumentPermsTest, BuildsSortingEscaped)
 
     std::error_code ec;
 
-    const auto scanned = scan(root, ec);
+    const auto scanned = FirmwareScanner{}.scan(root, ec);
 
+    EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(scanned.has_value()) << ec.message();
 
-    const auto document = build_document(*scanned, "rootfs");
+    const auto document = build_document(*scanned, root);
 
     EXPECT_TRUE(document.status == Status::partial);
     EXPECT_EQ(document.file_errors, (std::vector<FileError>{
@@ -114,13 +123,14 @@ TEST_F(BuildDocumentPermsTest, BuildsWithCanonicalDump)
 
     std::error_code ec;
 
-    const auto scanned = scan(root, ec);
+    const auto scanned = FirmwareScanner{}.scan(root, ec);
 
+    EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(scanned.has_value()) << ec.message();
 
-    const auto document = build_document(*scanned, "rootfs");
+    const auto document = build_document(*scanned, root);
 
-    EXPECT_EQ(dump(document), R"json({"components":[],"file_errors":[{"code":"permission_denied","message":"permission denied","path":"secret"}],"input":{"path":"rootfs"},"scanner":{"name":"binoriq","version":")json" + std::string(version()) + R"json("},"schema_version":"0.2.1","stats":{"elf_files":1,"files_seen":1,"files_with_errors":1},"status":"partial"}
+    EXPECT_EQ(dump(document), R"json({"components":[],"file_errors":[{"code":"permission_denied","message":"permission denied","path":"secret"}],"input":{"path":")json" + escape(root.native()) + R"json("},"scanner":{"name":"binoriq","version":")json" + std::string(version()) + R"json("},"schema_version":"0.2.1","stats":{"elf_files":1,"files_seen":1,"files_with_errors":1},"status":"partial"}
 )json");
 }
 
@@ -132,8 +142,9 @@ TEST_F(BuildDocumentTest, BuildsEscapingInput)
 
     std::error_code ec;
 
-    const auto scanned = scan(path_to_root / "rootfs", ec);
+    const auto scanned = FirmwareScanner{}.scan(path_to_root / "rootfs", ec);
 
+    EXPECT_FALSE(ec) << ec.message();
     ASSERT_TRUE(scanned.has_value()) << ec.message();
 
     const auto document = build_document(*scanned, "proшивка\xff root");
@@ -147,10 +158,10 @@ TEST_F(BuildDocumentTest, BuildsEscapingInput)
 TEST(BuildDocumentCodesTest, BuildsMappingElfCode)
 {
     const ScanResult scanned{
-        .files  = { "bin/broken" },
-        .elf    = { "bin/broken" },
-        .errors = { ScanError{ .path = "bin/broken", .ec = ElfErrors::file_parse_failed } },
-        .stats  = { .files_seen = 1, .elf_files = 1, .files_with_errors = 1 },
+        .files        = { "fw/bin/broken" },
+        .elf          = { "fw/bin/broken" },
+        .errors       = { ScanError{ .path = "fw/bin/broken", .ec = ElfErrors::file_parse_failed } },
+        .observations = {},
     };
 
     const auto document = build_document(scanned, "fw");
@@ -166,13 +177,13 @@ TEST(BuildDocumentCodesTest, BuildsMappingElfCode)
 TEST(BuildDocumentCodesTest, BuildsMergingSameCodeOnOnePath)
 {
     const ScanResult scanned{
-        .files  = { "etc/config" },
-        .elf    = {},
-        .errors = {
-            ScanError{ .path = "etc/config", .ec = std::make_error_code(errc::io_error) },
-            ScanError{ .path = "etc/config", .ec = std::make_error_code(errc::no_such_file_or_directory) },
+        .files        = { "fw/etc/config" },
+        .elf          = {},
+        .errors       = {
+            ScanError{ .path = "fw/etc/config", .ec = std::make_error_code(errc::io_error) },
+            ScanError{ .path = "fw/etc/config", .ec = std::make_error_code(errc::no_such_file_or_directory) },
         },
-        .stats  = { .files_seen = 1, .elf_files = 0, .files_with_errors = 1 },
+        .observations = {},
     };
 
     const auto document = build_document(scanned, "fw");

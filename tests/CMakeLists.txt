@@ -58,7 +58,6 @@ add_executable(unit_tests
     report_tests/escape_tests.cpp
     report_tests/ReportErrors_tests.cpp
     report_tests/dump_tests.cpp
-    report_tests/scan_tests.cpp
     report_tests/build_tests.cpp
     report_tests/Document_tests.cpp
     cli_tests/run_tests.cpp

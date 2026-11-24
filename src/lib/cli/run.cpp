@@ -1,7 +1,7 @@
+#include <binoriq/scan/FirmwareScanner.hpp>
 #include <binoriq/report/Document.hpp>
 #include <binoriq/report/escape.hpp>
 #include <binoriq/report/build.hpp>
-#include <binoriq/report/scan.hpp>
 #include <binoriq/report/dump.hpp>
 #include <binoriq/cli/run.hpp>
 
@@ -22,7 +22,7 @@ namespace {
 namespace binoriq::cli {
     int run(const std::span<const std::string_view> args, std::ostream& out, std::ostream& err)
     {
-        return detail::run(args, out, err, ::geteuid());
+        return binoriq::cli::detail::run(args, out, err, ::geteuid());
     }
 
     int detail::run(const std::span<const std::string_view> args, std::ostream& out, std::ostream& err,
@@ -39,7 +39,7 @@ namespace binoriq::cli {
         //* бы в std::terminate вместо кода 2
         if(args.front().empty())
         {
-            err << "binoriq: rootfs-dir is empty\n";
+            err << "binoriq(ERROR): rootfs-dir is empty\n";
             return 2;
         }
 
@@ -56,19 +56,20 @@ namespace binoriq::cli {
         try
         {
             std::error_code ec;
+            scan::FirmwareScanner scanner;
 
-            const auto scanned = report::scan(root, ec);
+            const auto scanned = scanner.scan(root, ec);
 
             if(!scanned.has_value())
             {
-                err << "binoriq: " << report::escape(root.string()) << ": " << ec.message() << '\n';
+                err << "binoriq(ERROR): " << report::escape(root.native()) << ": " << ec.message() << '\n';
                 return 2;
             }
 
             for(const auto& scan_error : scanned->errors)
-                err << "binoriq: " << report::escape(scan_error.path) << ": " << scan_error.ec.message() << '\n';
+                err << "binoriq(ERROR): " << report::escape(scan_error.path.native()) << ": " << scan_error.ec.message() << '\n';
 
-            const auto document = report::build_document(*scanned, root.string());
+            const auto document = report::build_document(*scanned, root);
 
             out << report::dump(document);
 
@@ -76,7 +77,7 @@ namespace binoriq::cli {
         }
         catch(const std::exception& e)
         {
-            err << "binoriq: " << report::escape(root.string()) << ": " << e.what() << '\n';
+            err << "binoriq(FATAL ERROR): " << report::escape(root.native()) << ": " << e.what() << '\n';
             return 3;
         }
     }

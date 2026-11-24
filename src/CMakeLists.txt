@@ -47,7 +47,6 @@ add_library(binoriq_core STATIC
     lib/report/ReportErrors.cpp
     lib/report/Document.cpp
     lib/report/dump.cpp
-    lib/report/scan.cpp
     lib/report/build.cpp
     lib/report/report_path.cpp
     lib/cli/run.cpp

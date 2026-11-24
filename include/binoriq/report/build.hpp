@@ -1,16 +1,18 @@
 #pragma once
 
+#include <binoriq/scan/ScanResult.hpp>
 #include <binoriq/report/Document.hpp>
-#include <binoriq/report/scan.hpp>
 
-#include <string_view>
+#include <filesystem>
 
-//* Сборка Document из результата обхода
+//* Сборка Document из результата сканирования
 namespace binoriq::report {
-    //* components пустой: компоненты на вход не передаются. input_as_given:
-    //* путь, как его передали ядру, он попадает в input.path экранированным
-    //* (правило 3). ec ошибок переводится в код схемы (правило 4.6), пути
-    //* экранируются, file_errors идут по готовым значениям без повторов
-    //* (правило 2): разные ec с одним кодом на одном пути дают одну запись
-    [[nodiscard]] Document build_document(const ScanResult& scanned, std::string_view input_as_given);
+    //* Собирает Document по схеме вывода:
+    //* - root: путь к корню образа (экранируется в input.path и служит базой для относительных путей);
+    //* - stats: files_seen и elf_files из списков scanned, files_with_errors по готовому file_errors (правило 7);
+    //* - file_errors: ScanError переводится в код схемы и экранированный относительный путь, без дублей (правило 2);
+    //* - components: наблюдения переводятся в компоненты с Evidence;
+    //* - status: ok, если file_errors пуст, иначе partial.
+    [[nodiscard]] Document build_document(const scan::ScanResult& scanned,
+                                          const std::filesystem::path& root);
 }
