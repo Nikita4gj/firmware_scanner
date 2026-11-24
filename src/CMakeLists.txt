@@ -53,6 +53,9 @@ add_library(binoriq_core STATIC
     lib/cli/run.cpp
     lib/layers/l1/upstream_version.cpp
     lib/layers/l1/Block.cpp
+    lib/layers/l1/parse_packages.cpp
+    lib/layers/l1/OpkgParser.cpp
+    lib/layers/l1/ApkParser.cpp
     )
 add_library(binoriq::core ALIAS binoriq_core)
 
