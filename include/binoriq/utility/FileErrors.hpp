@@ -7,7 +7,8 @@ namespace binoriq::utility {
     enum class FileErrors : int
     {
         file_too_short   = 1, //* Файл кончился раньше, чем прочитано nbytes
-        buffer_too_small = 2  //* pos + nbytes не помещается в буфер
+        buffer_too_small = 2, //* pos + nbytes не помещается в буфер
+        file_too_large   = 3  //* Файл больше предела, который задал вызывающий
     };
 
     [[nodiscard]] const std::error_category& file_category()                 noexcept;

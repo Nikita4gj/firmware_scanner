@@ -16,7 +16,8 @@ namespace {
     //* Все значения FileErrors: новое значение добавляется и сюда
     constexpr std::array ALL_ERRORS = {
         FileErrors::file_too_short,
-        FileErrors::buffer_too_small
+        FileErrors::buffer_too_small,
+        FileErrors::file_too_large
     };
 }
 

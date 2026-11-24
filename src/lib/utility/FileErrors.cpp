@@ -21,6 +21,8 @@ namespace {
                         return "file too short";
                     case FileErrors::buffer_too_small:
                         return "buffer too small";
+                    case FileErrors::file_too_large:
+                        return "file too large";
                 }
                 return "unknown error";
             }
