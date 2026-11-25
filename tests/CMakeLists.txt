@@ -44,6 +44,7 @@ add_custom_target(
 
 add_executable(unit_tests
     version_test.cpp
+    layers_tests/upstream_version_tests.cpp
     walk_tests/list_files_tests.cpp
     utility_tests/Fd_tests.cpp
     utility_tests/file_tests.cpp
