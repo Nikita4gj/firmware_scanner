@@ -45,6 +45,8 @@ add_custom_target(
 add_executable(unit_tests
     version_test.cpp
     layers_tests/Block_tests.cpp
+    layers_tests/OpkgParser_tests.cpp
+    layers_tests/ApkParser_tests.cpp
     layers_tests/upstream_version_tests.cpp
     walk_tests/list_files_tests.cpp
     utility_tests/Fd_tests.cpp
