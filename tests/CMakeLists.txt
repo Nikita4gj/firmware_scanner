@@ -48,6 +48,7 @@ add_executable(unit_tests
     layers_tests/OpkgParser_tests.cpp
     layers_tests/ApkParser_tests.cpp
     layers_tests/upstream_version_tests.cpp
+    scan_tests/FirmwareScanner_tests.cpp
     walk_tests/list_files_tests.cpp
     utility_tests/Fd_tests.cpp
     utility_tests/file_tests.cpp
