@@ -135,6 +135,11 @@ TEST(KindTextTest, ReturnsSchemaNameForEachKind)
     EXPECT_EQ(kind_text(MatchKind::symbol_set),     "symbol_set");
 }
 
+TEST(KindTextTest, ReturnsEmptyForUnknownValue)
+{
+    EXPECT_EQ(kind_text(static_cast<MatchKind>(-1)), "");
+}
+
 TEST(LayerTextTest, ReturnsSchemaNameForEachLayer)
 {
     EXPECT_EQ(layer_text(Layer::l1), "L1");
@@ -143,10 +148,20 @@ TEST(LayerTextTest, ReturnsSchemaNameForEachLayer)
     EXPECT_EQ(layer_text(Layer::l4), "L4");
 }
 
+TEST(LayerTextTest, ReturnsEmptyForUnknownValue)
+{
+    EXPECT_EQ(layer_text(static_cast<Layer>(-1)), "");
+}
+
 TEST(StatusTextTest, ReturnsSchemaNameForEachStatus)
 {
     EXPECT_EQ(status_text(Status::ok),      "ok");
     EXPECT_EQ(status_text(Status::partial), "partial");
+}
+
+TEST(StatusTextTest, ReturnsEmptyForUnknownValue)
+{
+    EXPECT_EQ(status_text(static_cast<Status>(-1)), "");
 }
 
 TEST(ConfidenceTextTest, ReturnsSchemaNameForEachConfidence)
@@ -154,4 +169,9 @@ TEST(ConfidenceTextTest, ReturnsSchemaNameForEachConfidence)
     EXPECT_EQ(confidence_text(Confidence::high),   "high");
     EXPECT_EQ(confidence_text(Confidence::medium), "medium");
     EXPECT_EQ(confidence_text(Confidence::low),    "low");
+}
+
+TEST(ConfidenceTextTest, ReturnsEmptyForUnknownValue)
+{
+    EXPECT_EQ(confidence_text(static_cast<Confidence>(-1)), "");
 }
