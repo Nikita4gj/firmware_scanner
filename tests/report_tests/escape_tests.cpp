@@ -1,4 +1,5 @@
 #include <binoriq/report/escape.hpp>
+#include <helpers/case_name.hpp>
 
 #include <nlohmann/json.hpp>
 #include <gtest/gtest.h>
@@ -15,11 +16,13 @@
 #include <tuple>
 
 namespace {
-    using binoriq::report::MATCH_LIMIT;
-    using binoriq::report::MAX_UNIT_LENGTH;
-    using binoriq::report::escape;
     using binoriq::report::escape_truncated;
     using binoriq::report::symbol_set_match;
+    using binoriq::report::MAX_UNIT_LENGTH;
+    using binoriq::report::MATCH_LIMIT;
+    using binoriq::report::escape;
+
+    using binoriq::test::case_name;
 
     constexpr std::size_t MATCH_TEST_LIMIT = 128;
 
@@ -36,13 +39,13 @@ namespace {
 
     struct VectorParam
     {
-        std::string name;         //* Как в escape_vectors.json
+        std::string test_name;    //* Как name в escape_vectors.json
         std::string input_hex;
         std::string expected;
 
         friend void PrintTo(const VectorParam& param, std::ostream* os)
         {
-            *os << "{ name: " << param.name << ", expected: " << param.expected << " }";
+            *os << "{ test_name: " << param.test_name << ", expected: " << param.expected << " }";
         }
     };
 
@@ -73,7 +76,7 @@ namespace {
             //* а at бросает out_of_range, наследника json::exception
             for(const auto& entry : doc)
                 params.emplace_back(VectorParam{
-                                    .name      = entry.at("name"),
+                                    .test_name = entry.at("name"),
                                     .input_hex = entry.at("input_hex"),
                                     .expected  = entry.at("expected") });
 
@@ -121,15 +124,12 @@ TEST_P(EscapeVectorTest, MatchesExpected)
 
     const std::string got = escape(hex_bytes(vector_param.input_hex));
 
-    EXPECT_EQ(got, vector_param.expected) << "Ошибка в векторе: " << vector_param.name;
+    EXPECT_EQ(got, vector_param.expected) << "Ошибка в векторе: " << vector_param.test_name;
 }
 
 INSTANTIATE_TEST_SUITE_P(Vectors, EscapeVectorTest,
                          ::testing::ValuesIn(vectors().params),
-                         [](const ::testing::TestParamInfo<VectorParam>& param_info)
-                         {
-                             return param_info.param.name;
-                         });
+                         case_name<VectorParam>);
 
 TEST(EscapeTest, VectorFileLoads)
 {

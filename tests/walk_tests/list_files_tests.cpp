@@ -1,7 +1,8 @@
 #include <binoriq/walk/list_files.hpp>
+#include <helpers/case_name.hpp>
+#include <binoriq/walk/Walk.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
-#include <binoriq/walk/Walk.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
@@ -78,11 +79,6 @@ namespace {
                 << ", test_name: " << param.test_name << " }";
         }
     };
-
-    std::string case_name(const ::testing::TestParamInfo<FolderParam>& info)
-    {
-        return std::string(info.param.test_name);
-    }
 
     class ListFilesTest : public TempDirPermsTest, public ::testing::WithParamInterface<FolderParam>
     {
@@ -461,8 +457,8 @@ const std::vector<FolderParam> SPECIAL_CASES{
     }
 };
 
-INSTANTIATE_TEST_SUITE_P(Root,        ListFilesTest, ::testing::ValuesIn(ROOT_CASES),       case_name);
-INSTANTIATE_TEST_SUITE_P(Regular,     ListFilesTest, ::testing::ValuesIn(REGULAR_CASES),    case_name);
-INSTANTIATE_TEST_SUITE_P(Symlinks,    ListFilesTest, ::testing::ValuesIn(SYMLINK_CASES),    case_name);
-INSTANTIATE_TEST_SUITE_P(Permissions, ListFilesTest, ::testing::ValuesIn(PERMISSION_CASES), case_name);
-INSTANTIATE_TEST_SUITE_P(Special,     ListFilesTest, ::testing::ValuesIn(SPECIAL_CASES),    case_name);
+INSTANTIATE_TEST_SUITE_P(Root,        ListFilesTest, ::testing::ValuesIn(ROOT_CASES),       case_name<FolderParam>);
+INSTANTIATE_TEST_SUITE_P(Regular,     ListFilesTest, ::testing::ValuesIn(REGULAR_CASES),    case_name<FolderParam>);
+INSTANTIATE_TEST_SUITE_P(Symlinks,    ListFilesTest, ::testing::ValuesIn(SYMLINK_CASES),    case_name<FolderParam>);
+INSTANTIATE_TEST_SUITE_P(Permissions, ListFilesTest, ::testing::ValuesIn(PERMISSION_CASES), case_name<FolderParam>);
+INSTANTIATE_TEST_SUITE_P(Special,     ListFilesTest, ::testing::ValuesIn(SPECIAL_CASES),    case_name<FolderParam>);

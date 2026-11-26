@@ -4,6 +4,7 @@
 #include <binoriq/layers/l1/Package.hpp>
 #include <binoriq/scan/ScanResult.hpp>
 #include <binoriq/layers/Layer.hpp>
+#include <helpers/case_name.hpp>
 #include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
 #include <helpers/test_dir.hpp>
@@ -81,7 +82,7 @@ namespace {
 
     struct ScannerCase
     {
-        std::string_view name;
+        std::string_view test_name;
 
         struct Input
         {
@@ -104,14 +105,9 @@ namespace {
 
         friend void PrintTo(const ScannerCase& test_case, std::ostream* os)
         {
-            *os << test_case.name;
+            *os << test_case.test_name;
         }
     };
-
-    std::string case_name(const ::testing::TestParamInfo<ScannerCase>& info)
-    {
-        return std::string(info.param.name);
-    }
 
     std::vector<fs::path> prepend_root(std::span<const fs::path> relative, const fs::path& root)
     {
@@ -176,8 +172,8 @@ namespace {
 
     const std::vector<ScannerCase> SCANNER_CASES{
         ScannerCase{
-            .name  = "AcceptsElfAndPackageDatabases",
-            .input = {
+            .test_name = "AcceptsElfAndPackageDatabases",
+            .input     = {
                 .tree = {
                     { .path = "bin/busybox",         .bytes = ELF_MAGIC },
                     { .path = "top.txt" },
@@ -192,8 +188,8 @@ namespace {
             },
         },
         ScannerCase{
-            .name  = "ReportsMissingRoot",
-            .input = {
+            .test_name = "ReportsMissingRoot",
+            .input     = {
                 .missing_root = true,
             },
             .output = {
@@ -202,8 +198,8 @@ namespace {
             },
         },
         ScannerCase{
-            .name  = "ReportsFileAsRoot",
-            .input = {
+            .test_name = "ReportsFileAsRoot",
+            .input     = {
                 .file_as_root = true,
             },
             .output = {
@@ -212,8 +208,8 @@ namespace {
             },
         },
         ScannerCase{
-            .name  = "ReportsDatabaseTooLarge",
-            .input = {
+            .test_name = "ReportsDatabaseTooLarge",
+            .input     = {
                 .tree = { { .path = "lib/apk/db/installed", .size = MAX_DB_SIZE + 1 } },
             },
             .output = {
@@ -224,8 +220,8 @@ namespace {
         },
         //* Ровно предел: проверка идёт строго на «больше», файл читается и разбирается
         ScannerCase{
-            .name  = "AcceptsDatabaseAtSizeBoundary",
-            .input = {
+            .test_name = "AcceptsDatabaseAtSizeBoundary",
+            .input     = {
                 .tree = { { .path = "lib/apk/db/installed", .text = APK_SAMPLE, .size = MAX_DB_SIZE } },
             },
             .output = {
@@ -235,15 +231,15 @@ namespace {
             },
         },
         ScannerCase{
-            .name  = "AcceptsEmptyDirectory",
-            .input = {},
-            .output = {
+            .test_name = "AcceptsEmptyDirectory",
+            .input     = {},
+            .output    = {
                 .success = true,
             },
         },
         ScannerCase{
-            .name  = "AcceptsSubdirectoriesWithoutFiles",
-            .input = {
+            .test_name = "AcceptsSubdirectoriesWithoutFiles",
+            .input     = {
                 .dirs = { "a/b/c" },
             },
             .output = {
@@ -251,8 +247,8 @@ namespace {
             },
         },
         ScannerCase{
-            .name  = "AcceptsEmptyDatabaseFile",
-            .input = {
+            .test_name = "AcceptsEmptyDatabaseFile",
+            .input     = {
                 .tree = { { .path = "usr/lib/opkg/status" } },
             },
             .output = {
@@ -261,8 +257,8 @@ namespace {
             },
         },
         ScannerCase{
-            .name  = "AcceptsBothOpkgAndApkDatabases",
-            .input = {
+            .test_name = "AcceptsBothOpkgAndApkDatabases",
+            .input     = {
                 .tree = {
                     { .path = "usr/lib/opkg/status",  .text = OPKG_SAMPLE },
                     { .path = "lib/apk/db/installed", .text = APK_SAMPLE },
@@ -279,8 +275,8 @@ namespace {
         },
         //* Симлинк базы не проходится обходом: цель за корнем в files не попадает
         ScannerCase{
-            .name  = "AcceptsIgnoringSymlinkToDatabase",
-            .input = {
+            .test_name = "AcceptsIgnoringSymlinkToDatabase",
+            .input     = {
                 .db_symlink = true,
             },
             .output = {
@@ -394,7 +390,7 @@ TEST_P(FirmwareScannerScanParamTest, MatchesExpected)
 }
 
 INSTANTIATE_TEST_SUITE_P(FirmwareScannerCases, FirmwareScannerScanParamTest,
-    ::testing::ValuesIn(SCANNER_CASES), case_name);
+    ::testing::ValuesIn(SCANNER_CASES), case_name<ScannerCase>);
 
 //* Права доступа: сканер читает файлы в двух фазах (ELF и L1), поэтому на
 //* нечитаемую базу появляются две ошибки. Проверяется наличие, а не размер:

@@ -70,6 +70,8 @@ class ElfFileCreatePermsTest : public TempDirPermsTest {};
 
 В параметризованных тестах (`list_files`) имя случая берётся по входу, а группа задаётся префиксом в `INSTANTIATE_TEST_SUITE_P`: `Permissions/ListFilesTest.MatchesExpected/SubdirClosed`. Схема исходов здесь не подходит: `list_files` возвращает файлы и ошибки одновременно.
 
+Имя случая в `INSTANTIATE_TEST_SUITE_P` даёт `case_name` из `tests/helpers/case_name.hpp` с явным типом параметра: `case_name<VersionCase>`. Функция одна на все файлы тестов вместо своей в каждом. У типа параметра должно быть поле `test_name` типа `std::string` или `std::string_view`, иначе концепт `HasTestName` даёт понятную ошибку компиляции.
+
 ## Тело теста
 
 ```cpp
