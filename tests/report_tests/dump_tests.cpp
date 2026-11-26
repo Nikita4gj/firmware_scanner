@@ -10,19 +10,19 @@
 #include <tuple>
 
 namespace {
-    using binoriq::report::Component;
-    using binoriq::report::Confidence;
-    using binoriq::report::Document;
-    using binoriq::report::ReportErrors;
-    using binoriq::report::Evidence;
-    using binoriq::report::FileError;
-    using binoriq::report::Match;
-    using binoriq::report::MatchKind;
-    using binoriq::report::Layer;
-    using binoriq::report::Stats;
-    using binoriq::report::Status;
-    using binoriq::report::VersionRange;
     using binoriq::report::symbol_set_match;
+    using binoriq::report::ReportErrors;
+    using binoriq::report::VersionRange;
+    using binoriq::report::Confidence;
+    using binoriq::report::Component;
+    using binoriq::report::FileError;
+    using binoriq::report::MatchKind;
+    using binoriq::report::Document;
+    using binoriq::report::Evidence;
+    using binoriq::report::Status;
+    using binoriq::report::Layer;
+    using binoriq::report::Match;
+    using binoriq::report::Stats;
     using binoriq::report::dump;
 
     using binoriq::version;

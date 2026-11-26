@@ -10,8 +10,8 @@
 #include <set>
 
 namespace {
-    using binoriq::utility::FileErrors;
     using binoriq::utility::file_category;
+    using binoriq::utility::FileErrors;
 
     //* Все значения FileErrors: новое значение добавляется и сюда
     constexpr std::array ALL_ERRORS = {

@@ -12,22 +12,22 @@
 //* записи неравными
 
 namespace {
-    using binoriq::report::Component;
-    using binoriq::report::Confidence;
-    using binoriq::report::Document;
+    using binoriq::report::confidence_text;
     using binoriq::report::ReportErrors;
-    using binoriq::report::Evidence;
+    using binoriq::report::VersionRange;
+    using binoriq::report::status_text;
+    using binoriq::report::Confidence;
+    using binoriq::report::layer_text;
+    using binoriq::report::Component;
     using binoriq::report::FileError;
+    using binoriq::report::MatchKind;
+    using binoriq::report::kind_text;
+    using binoriq::report::Document;
+    using binoriq::report::Evidence;
+    using binoriq::report::Status;
     using binoriq::report::Layer;
     using binoriq::report::Match;
-    using binoriq::report::MatchKind;
     using binoriq::report::Stats;
-    using binoriq::report::Status;
-    using binoriq::report::VersionRange;
-    using binoriq::report::kind_text;
-    using binoriq::report::layer_text;
-    using binoriq::report::status_text;
-    using binoriq::report::confidence_text;
 
     Evidence evidence()
     {

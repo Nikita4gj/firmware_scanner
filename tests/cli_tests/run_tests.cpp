@@ -23,8 +23,8 @@ namespace {
     using namespace binoriq::test;
 
     using binoriq::cli::run;
-    using binoriq::version;
 
+    using binoriq::version;
     using std::errc;
 
     //* Буфер, в который нельзя записать ни байта: любая запись в поток на нём

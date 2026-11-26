@@ -28,12 +28,12 @@ namespace {
 
     using namespace binoriq::test;
 
-    using binoriq::utility::Fd;
+    using binoriq::utility::open_regular_file;
+    using binoriq::utility::read_from_file;
+    using binoriq::utility::get_file_stat;
     using binoriq::utility::FileErrors;
     using binoriq::utility::open_file;
-    using binoriq::utility::open_regular_file;
-    using binoriq::utility::get_file_stat;
-    using binoriq::utility::read_from_file;
+    using binoriq::utility::Fd;
 
     using std::errc;
 

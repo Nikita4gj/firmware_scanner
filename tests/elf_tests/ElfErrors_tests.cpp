@@ -10,8 +10,8 @@
 #include <set>
 
 namespace {
-    using binoriq::elf::ElfErrors;
     using binoriq::elf::elf_category;
+    using binoriq::elf::ElfErrors;
 
     //* Все значения ElfErrors: новое значение добавляется и сюда
     constexpr std::array ALL_ERRORS = {

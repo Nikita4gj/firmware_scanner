@@ -23,11 +23,11 @@
 #include <map>
 
 namespace {
-    namespace fs      = std::filesystem;
+    namespace utility = binoriq::utility;
     namespace report  = binoriq::report;
     namespace layers  = binoriq::layers;
+    namespace fs      = std::filesystem;
     namespace scan    = binoriq::scan;
-    namespace utility = binoriq::utility;
 
     [[nodiscard]] std::string output_path(const fs::path& path, const fs::path& root)
     {

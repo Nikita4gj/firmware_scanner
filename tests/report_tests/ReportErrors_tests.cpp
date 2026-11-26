@@ -13,14 +13,14 @@
 #include <tuple>
 
 namespace {
-    using binoriq::report::ReportErrors;
     using binoriq::report::report_category;
     using binoriq::report::make_error_code;
-    using binoriq::report::code_text;
     using binoriq::report::to_report_error;
-    using binoriq::elf::ElfErrors;
-    using binoriq::utility::FileErrors;
+    using binoriq::report::ReportErrors;
+    using binoriq::report::code_text;
 
+    using binoriq::utility::FileErrors;
+    using binoriq::elf::ElfErrors;
     using std::errc;
 
     //* Все значения ReportErrors: новое значение добавляется и сюда
