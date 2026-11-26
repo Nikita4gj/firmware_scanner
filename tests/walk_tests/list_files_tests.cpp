@@ -2,7 +2,7 @@
 #include <helpers/case_name.hpp>
 #include <binoriq/walk/Walk.hpp>
 #include <helpers/printers.hpp>
-#include <helpers/test_dir.hpp>
+#include <helpers/TempDir.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>

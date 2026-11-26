@@ -2,7 +2,7 @@
 #include <binoriq/elf/ElfFile.hpp>
 #include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
-#include <helpers/test_dir.hpp>
+#include <helpers/TempDir.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>

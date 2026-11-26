@@ -1,4 +1,4 @@
-"""Общие функции тестов эталона — как tests/helpers/test_dir.hpp в C++."""
+"""Общие функции тестов эталона — как tests/helpers/TempDir.hpp в C++."""
 
 import os
 import socket

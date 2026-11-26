@@ -1,7 +1,7 @@
 #include <binoriq/utility/FileErrors.hpp>
 #include <binoriq/utility/file.hpp>
 #include <binoriq/utility/Fd.hpp>
-#include <helpers/test_dir.hpp>
+#include <helpers/TempDir.hpp>
 
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>

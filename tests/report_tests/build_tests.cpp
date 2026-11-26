@@ -10,7 +10,7 @@
 #include <binoriq/report/dump.hpp>
 #include <helpers/elf_magic.hpp>
 #include <helpers/printers.hpp>
-#include <helpers/test_dir.hpp>
+#include <helpers/TempDir.hpp>
 #include <binoriq/version.hpp>
 
 #include <gtest/gtest.h>

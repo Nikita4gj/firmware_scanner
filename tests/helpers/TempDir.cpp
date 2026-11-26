@@ -1,4 +1,4 @@
-#include <helpers/test_dir.hpp>
+#include <helpers/TempDir.hpp>
 
 #include <gtest/gtest.h>
 

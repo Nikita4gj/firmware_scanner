@@ -6,7 +6,7 @@
 
 Тесты одного файла `src/lib/<модуль>/<файл>.cpp` лежат в `tests/<модуль>_tests/<файл>_tests.cpp`. Например, `src/lib/report/report_path.cpp` проверяется в `tests/report_tests/report_path_tests.cpp`. Новый файл тестов нужно добавить в `add_executable(unit_tests ...)` в `tests/CMakeLists.txt`.
 
-Общие функции и фикстуры лежат в `tests/helpers/test_dir.hpp`. `PrintTo` для наших типов (`ElfFile::Symbol`, `WalkError`) лежит в `tests/helpers/printers.hpp`. Его подключает каждый файл тестов, где такие значения сравниваются, иначе при падении gtest напечатает байты. Для локальных структур с параметрами `TEST_P` функция `PrintTo` объявляется как `friend` внутри самой структуры, чтобы поиск шёл только через ADL и реализация лежала рядом с полями.
+Общие функции и фикстуры лежат в `tests/helpers/TempDir.hpp`. `PrintTo` для наших типов (`ElfFile::Symbol`, `WalkError`) лежит в `tests/helpers/printers.hpp`. Его подключает каждый файл тестов, где такие значения сравниваются, иначе при падении gtest напечатает байты. Для локальных структур с параметрами `TEST_P` функция `PrintTo` объявляется как `friend` внутри самой структуры, чтобы поиск шёл только через ADL и реализация лежала рядом с полями.
 
 ## Запуск
 
