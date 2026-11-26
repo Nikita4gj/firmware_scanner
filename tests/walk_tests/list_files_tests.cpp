@@ -23,11 +23,11 @@ namespace {
 
     using namespace binoriq::test;
 
+    using binoriq::walk::list_files;
     using binoriq::walk::WalkResult;
     using binoriq::walk::WalkError;
     using binoriq::walk::Errors;
     using binoriq::walk::Files;
-    using binoriq::walk::list_files;
 
     using std::errc;
 
