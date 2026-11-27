@@ -83,6 +83,7 @@ add_library(binoriq_core STATIC
     lib/cli/run.cpp
     lib/layers/Pcre2Code.cpp
     lib/layers/Pcre2MatchData.cpp
+    lib/layers/l2/load_l2_signatures.cpp
     lib/layers/l1/upstream_version.cpp
     lib/layers/l1/Block.cpp
     lib/layers/l1/parse_packages.cpp
