@@ -1,6 +1,7 @@
 #pragma once
 
 #include <binoriq/report/ReportErrors.hpp>
+#include <binoriq/layers/Confidence.hpp>
 #include <binoriq/report/escape.hpp>
 #include <binoriq/layers/Layer.hpp>
 
@@ -31,12 +32,7 @@ namespace binoriq::report {
 
     [[nodiscard]] std::string_view layer_text(Layer layer) noexcept;
 
-    enum class Confidence : int
-    {
-        high   = 1,
-        medium = 2,
-        low    = 3
-    };
+    using binoriq::layers::Confidence;
 
     [[nodiscard]] std::string_view confidence_text(Confidence confidence) noexcept;
 
