@@ -81,6 +81,7 @@ add_library(binoriq_core STATIC
     lib/report/build.cpp
     lib/report/report_path.cpp
     lib/cli/run.cpp
+    lib/layers/Pcre2Code.cpp
     lib/layers/l1/upstream_version.cpp
     lib/layers/l1/Block.cpp
     lib/layers/l1/parse_packages.cpp
@@ -100,6 +101,11 @@ target_include_directories(binoriq_core PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(binoriq_core PUBLIC ${BINORIQ_CXX_STANDARD})
 
 target_compile_definitions(binoriq_core PRIVATE BINORIQ_SIGNATURES_DIR_DEFAULT="${PROJECT_SOURCE_DIR}/signatures")
+
+#* PCRE2_CODE_UNIT_WIDTH: pcre2.h требует ширину символа до своего include.
+#* Задана один раз на все .cpp ядра, чтобы она не разошлась между файлами.
+#* PRIVATE: pcre2.h подключают только .cpp, в заголовки ядра он не попадает
+target_compile_definitions(binoriq_core PRIVATE PCRE2_CODE_UNIT_WIDTH=8)
 
 add_executable(binoriq_cli cli/main.cpp)
 target_link_libraries(binoriq_cli PRIVATE binoriq::core)
