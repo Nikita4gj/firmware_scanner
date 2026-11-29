@@ -477,7 +477,9 @@ def test_too_large_status_gives_partial(tmp_path, monkeypatch):
 
 
 def l2_hit(name, version, offset=0, confidence="high", signature_id=None, match=None):
-    signature = Signature(signature_id or f"{name}-version", name, confidence, re.compile(b"(x)"))
+    signature = Signature(
+        signature_id or f"{name}-version", name, confidence, b"", re.compile(b"(x)")
+    )
     return Hit(signature, version, offset, match or f"{name} {version}".encode())
 
 

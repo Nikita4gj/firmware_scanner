@@ -1,0 +1,310 @@
+{
+  "format_version": 2,
+  "libraries": [
+    {
+      "component": "curl",
+      "sonames": [
+        {
+          "id": "curl-libcurl-soname",
+          "pattern": "libcurl\\.so\\.([0-9]+)",
+          "confidence": "medium",
+          "versions": {}
+        }
+      ],
+      "symbol_sets": [
+        {
+          "id": "curl-libcurl-symbols",
+          "symbols": [
+            "curl_easy_cleanup",
+            "curl_easy_getinfo",
+            "curl_easy_init",
+            "curl_easy_perform",
+            "curl_easy_setopt",
+            "curl_easy_strerror",
+            "curl_global_cleanup",
+            "curl_global_init",
+            "curl_multi_add_handle",
+            "curl_multi_init",
+            "curl_slist_append",
+            "curl_slist_free_all",
+            "curl_version"
+          ],
+          "confidence_thresholds": {
+            "medium": 10,
+            "low": 5
+          }
+        }
+      ]
+    },
+    {
+      "component": "mbedtls",
+      "sonames": [
+        {
+          "id": "mbedtls-libmbedcrypto-soname",
+          "pattern": "libmbedcrypto\\.so\\.([0-9]+)",
+          "confidence": "medium",
+          "versions": {}
+        },
+        {
+          "id": "mbedtls-libmbedtls-soname",
+          "pattern": "libmbedtls\\.so\\.([0-9]+)",
+          "confidence": "medium",
+          "versions": {}
+        },
+        {
+          "id": "mbedtls-libmbedx509-soname",
+          "pattern": "libmbedx509\\.so\\.([0-9]+)",
+          "confidence": "medium",
+          "versions": {}
+        }
+      ],
+      "symbol_sets": [
+        {
+          "id": "mbedtls-libmbedcrypto-symbols",
+          "symbols": [
+            "mbedtls_aes_free",
+            "mbedtls_aes_init",
+            "mbedtls_ctr_drbg_free",
+            "mbedtls_ctr_drbg_init",
+            "mbedtls_ctr_drbg_seed",
+            "mbedtls_entropy_free",
+            "mbedtls_entropy_init",
+            "mbedtls_md_info_from_type",
+            "mbedtls_pk_free",
+            "mbedtls_pk_init",
+            "mbedtls_sha256"
+          ],
+          "confidence_thresholds": {
+            "medium": 8,
+            "low": 4
+          }
+        },
+        {
+          "id": "mbedtls-libmbedtls-symbols",
+          "symbols": [
+            "mbedtls_ssl_close_notify",
+            "mbedtls_ssl_conf_authmode",
+            "mbedtls_ssl_config_defaults",
+            "mbedtls_ssl_config_free",
+            "mbedtls_ssl_config_init",
+            "mbedtls_ssl_free",
+            "mbedtls_ssl_handshake",
+            "mbedtls_ssl_init",
+            "mbedtls_ssl_read",
+            "mbedtls_ssl_set_bio",
+            "mbedtls_ssl_setup",
+            "mbedtls_ssl_write"
+          ],
+          "confidence_thresholds": {
+            "medium": 9,
+            "low": 5
+          }
+        },
+        {
+          "id": "mbedtls-libmbedx509-symbols",
+          "symbols": [
+            "mbedtls_x509_crt_free",
+            "mbedtls_x509_crt_init",
+            "mbedtls_x509_crt_parse",
+            "mbedtls_x509_crt_parse_file",
+            "mbedtls_x509_crt_verify"
+          ],
+          "confidence_thresholds": {
+            "medium": 4,
+            "low": 3
+          }
+        }
+      ]
+    },
+    {
+      "component": "openssl",
+      "sonames": [
+        {
+          "id": "openssl-libcrypto-soname",
+          "pattern": "libcrypto\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+          "confidence": "medium",
+          "versions": {
+            "1.0.0": {
+              "min": "1.0.0",
+              "max": "1.0.2u"
+            },
+            "1.1": {
+              "min": "1.1.0",
+              "max": "1.1.1w"
+            }
+          }
+        },
+        {
+          "id": "openssl-libssl-soname",
+          "pattern": "libssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})",
+          "confidence": "medium",
+          "versions": {
+            "1.0.0": {
+              "min": "1.0.0",
+              "max": "1.0.2u"
+            },
+            "1.1": {
+              "min": "1.1.0",
+              "max": "1.1.1w"
+            }
+          }
+        }
+      ],
+      "symbol_sets": [
+        {
+          "id": "openssl-libcrypto-symbols",
+          "symbols": [
+            "BIO_free",
+            "BIO_new",
+            "BN_free",
+            "BN_new",
+            "ERR_get_error",
+            "EVP_CIPHER_CTX_new",
+            "EVP_DigestFinal_ex",
+            "EVP_DigestInit_ex",
+            "EVP_DigestUpdate",
+            "EVP_EncryptInit_ex",
+            "RAND_bytes",
+            "X509_free"
+          ],
+          "confidence_thresholds": {
+            "medium": 9,
+            "low": 5
+          }
+        },
+        {
+          "id": "openssl-libssl-symbols",
+          "symbols": [
+            "SSL_CTX_free",
+            "SSL_CTX_new",
+            "SSL_CTX_use_PrivateKey_file",
+            "SSL_CTX_use_certificate_file",
+            "SSL_accept",
+            "SSL_connect",
+            "SSL_free",
+            "SSL_get_error",
+            "SSL_new",
+            "SSL_read",
+            "SSL_set_fd",
+            "SSL_shutdown",
+            "SSL_write"
+          ],
+          "confidence_thresholds": {
+            "medium": 10,
+            "low": 5
+          }
+        }
+      ]
+    },
+    {
+      "component": "sqlite",
+      "sonames": [
+        {
+          "id": "sqlite-soname",
+          "pattern": "libsqlite3\\.so\\.([0-9]+)",
+          "confidence": "medium",
+          "versions": {}
+        }
+      ],
+      "symbol_sets": [
+        {
+          "id": "sqlite-symbols",
+          "symbols": [
+            "sqlite3_bind_int",
+            "sqlite3_bind_text",
+            "sqlite3_close",
+            "sqlite3_column_int",
+            "sqlite3_column_text",
+            "sqlite3_errmsg",
+            "sqlite3_exec",
+            "sqlite3_finalize",
+            "sqlite3_libversion",
+            "sqlite3_open",
+            "sqlite3_open_v2",
+            "sqlite3_prepare_v2",
+            "sqlite3_step"
+          ],
+          "confidence_thresholds": {
+            "medium": 10,
+            "low": 5
+          }
+        }
+      ]
+    },
+    {
+      "component": "wolfssl",
+      "sonames": [
+        {
+          "id": "wolfssl-soname",
+          "pattern": "libwolfssl\\.so\\.([0-9]+(?:\\.[0-9]+){0,2})(?:\\.[0-9a-f]{8})?",
+          "confidence": "medium",
+          "versions": {}
+        }
+      ],
+      "symbol_sets": [
+        {
+          "id": "wolfssl-symbols",
+          "symbols": [
+            "wolfSSL_CTX_free",
+            "wolfSSL_CTX_new",
+            "wolfSSL_Cleanup",
+            "wolfSSL_Init",
+            "wolfSSL_accept",
+            "wolfSSL_connect",
+            "wolfSSL_free",
+            "wolfSSL_get_error",
+            "wolfSSL_new",
+            "wolfSSL_read",
+            "wolfSSL_set_fd",
+            "wolfSSL_shutdown",
+            "wolfSSL_write"
+          ],
+          "confidence_thresholds": {
+            "medium": 10,
+            "low": 5
+          }
+        }
+      ]
+    },
+    {
+      "component": "zlib",
+      "sonames": [
+        {
+          "id": "zlib-soname",
+          "pattern": "libz\\.so\\.([0-9]+)",
+          "confidence": "medium",
+          "versions": {}
+        }
+      ],
+      "symbol_sets": [
+        {
+          "id": "zlib-symbols",
+          "symbols": [
+            "adler32",
+            "compress",
+            "compress2",
+            "crc32",
+            "deflate",
+            "deflateEnd",
+            "deflateInit2_",
+            "deflateInit_",
+            "gzclose",
+            "gzopen",
+            "gzread",
+            "gzwrite",
+            "inflate",
+            "inflateEnd",
+            "inflateInit2_",
+            "inflateInit_",
+            "uncompress",
+            "zlibVersion"
+          ],
+          "confidence_thresholds": {
+            "medium": 12,
+            "low": 6
+          }
+        }
+      ]
+    }
+  ]
+}

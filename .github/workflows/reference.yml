@@ -43,7 +43,7 @@ jobs:
       - name: Tests
         run: uv run pytest -v -rs
 
-      # Схема на примерах, векторы, шаблоны и примеры signatures/ (rules.md). Тесты
+      # Схема на примерах, векторы, шаблоны signatures/l2.json и l3.json (rules.md). Тесты
       # эталона сверяются с векторами, но сами примеры и подмножество регулярок
       # проверяет только этот скрипт
       - name: Output schema rules

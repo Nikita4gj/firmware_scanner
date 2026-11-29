@@ -288,7 +288,7 @@
           "const": true
         },
         "signature_id": {
-          "description": "Необязательное. Идентификатор сигнатуры из signatures/ (L2) или signatures/l3/ (L3), чтобы результат воспроизводился.",
+          "description": "Необязательное. Идентификатор сигнатуры из signatures/l2.json (L2) или signatures/l3.json (L3), чтобы результат воспроизводился.",
           "type": "string",
           "minLength": 1
         }

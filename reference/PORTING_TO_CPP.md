@@ -25,8 +25,8 @@
 | Правила | `docs/output-schema/rules.md` | что именно считать |
 | Правила кодом | `docs/output-schema/checks/rules.py` | те же правила, но исполняемые |
 | Общие векторы | `docs/output-schema/checks/*_vectors.json` | вход и ожидаемый результат для обеих реализаций |
-| Сигнатуры L2 | `signatures/*.json` | данные, не код |
-| Сигнатуры L3 | `signatures/l3/*.json` | данные, не код |
+| Сигнатуры L2 | `signatures/l2.json` | данные, не код |
+| Сигнатуры L3 | `signatures/l3.json` | данные, не код |
 | Деревья для сверки | `testdata/make_trees.py`, `testdata/compare.py` | побайтовое сравнение C++ и Python |
 
 Модули и их аналоги в C++:
@@ -236,45 +236,46 @@ binoriq-ref <каталог>
 
 ### 3.6. `signatures.py` — L2
 
-Каталог: `signatures/` в корне репозитория или `BINORIQ_SIGNATURES_DIR`.
+Файл: `signatures/l2.json` в корне репозитория или `BINORIQ_SIGNATURES_DIR/l2.json`.
 
 Загрузка:
 
-- файлы `*.json` по возрастанию имени;
-- `path.stem` должен совпадать с полем `name`;
+- корень — ровно поля `format_version` (2) и `signatures`;
+- у правила ровно поля `id`, `component`, `confidence`, `anchor`, `pattern`;
 - шаблон компилируется над байтами, ровно одна захватывающая группа;
+- `anchor` переводится из `\xNN` и `\\` в байты; пустой якорь запрещён;
 - `id` уникальны;
-- хотя бы один файл;
 - ошибка загрузки → `SignatureError` → CLI код 3.
 
 Поиск `find(data, signatures)`:
 
-- для каждой сигнатуры — все непересекающиеся совпадения слева направо (`finditer`);
+- если якоря нет в файле, регулярка этой сигнатуры не запускается;
+- для каждой такой сигнатуры — все непересекающиеся совпадения слева направо (`finditer`);
 - версия — группа 1;
 - версия должна быть непустой и подходить под `[A-Za-z0-9+._~-]+`;
 - из совпадений одной сигнатуры с одной и той же версией в одном файле остаётся первое;
 - `Hit`: сигнатура, версия, `offset` первого байта совпадения целиком, `match` — всё совпадение.
 
-Шаблоны — не произвольный regex, а подмножество, одинаково понимаемое Python `re`, RE2 и PCRE2. Проверка — `check_pattern` в `docs/output-schema/checks/rules.py`. В C++ можно использовать любой из трёх движков, но только на этом подмножестве.
+Шаблоны — не произвольный regex, а подмножество, одинаково понимаемое Python `re`, RE2 и PCRE2. Проверка — `check_pattern` в `docs/output-schema/checks/rules.py`. В C++ можно использовать любой из трёх движков, но только на этом подмножестве. Автомат по якорям (Ахо-Корасик) — только фильтр: он даёт сигнатуры, чей якорь есть в файле, вывод от этого не меняется.
 
 ### 3.7. `symbols.py` — L3
 
-Каталог: `<каталог сигнатур>/l3/`.
+Файл: `<каталог сигнатур>/l3.json`.
 
-Файл: ровно поля `name`, `sonames`, `symbol_sets`, хотя бы один список не пуст. `path.stem == name`.
+Корень — ровно поля `format_version` (2) и `libraries`. Библиотека — ровно поля `component`, `sonames`, `symbol_sets`, хотя бы один список не пуст.
 
 SONAME-сигнатура:
 
-- `id`, `pattern`, `confidence`, `versions`, `examples`;
+- `id`, `pattern`, `confidence`, `versions`;
 - шаблон — то же подмножество, ровно одна группа (номер ABI);
 - `versions`: номер ABI → `(min, max)`;
 - `confidence`: `high`, `medium`, `low`.
 
 Набор имён:
 
-- `id`, `symbols`, `min_match`;
+- `id`, `symbols`, `confidence_thresholds`;
 - `symbols` — имена C, по возрастанию, без повторов;
-- `min_match` — пороги для `high`, `medium`, `low`, хотя бы один;
+- `confidence_thresholds` — пороги для `high`, `medium`, `low`, хотя бы один;
 - порог — целое от 1 до числа имён;
 - чем выше уверенность, тем выше порог: `high > medium > low`.
 
@@ -475,7 +476,7 @@ stdout — только JSON при кодах 0 и 1. stderr не входит 
 
 Для L3 нужно добавить:
 
-1. Загрузку `signatures/l3/*.json` с теми же проверками, что `check_l3_signature_file`.
+1. Загрузку `signatures/l3.json` с теми же проверками, что `check_l3_file`.
 2. Из разбора ELF — `soname`, `soname_offset`, `exports` (см. `elf.read_dynamic`).
 3. `symbols.find`: SONAME `fullmatch`, диапазон по ABI, пересечение экспортов, выбор уверенности по порогам.
 4. Доказательства `kind: "soname"` и `kind: "symbol_set"`.

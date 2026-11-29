@@ -275,7 +275,9 @@ def l3_targets(
     Если L2 нашёл в том же файле версию той же библиотеки — к компонентам L2:
     L3 их подтверждает. Иначе — к диапазону из SONAME, а если его нет, к «имя@?».
     """
-    versions = sorted({hit.version for p, hit in hits if p == path and hit.signature.name == name})
+    versions = sorted(
+        {hit.version for p, hit in hits if p == path and hit.signature.component == name}
+    )
     if versions:
         return [(name, version, None) for version in versions]
     ranges = sorted({hit.version_range for hit in group if hit.version_range is not None})
@@ -302,7 +304,7 @@ def components(
     ]
     found += [
         (
-            (hit.signature.name, hit.version, None),
+            (hit.signature.component, hit.version, None),
             hit.signature.confidence,
             signature_evidence(path, hit),
         )

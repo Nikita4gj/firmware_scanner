@@ -76,7 +76,7 @@ def tree_opkg_vectors(root: bytes) -> None:
 
 
 def tree_l2_vectors(root: bytes) -> None:
-    """Каждый вектор L2 — ELF-файл. Сигнатуры здесь из signatures/, а не из вектора,
+    """Каждый вектор L2 — ELF-файл. Сигнатуры здесь из signatures/l2.json, а не из вектора,
     поэтому находки могут отличаться от вектора: сравниваются только два ядра."""
     for vector in vectors("l2_vectors.json"):
         write(os.path.join(root, b"lib", vector["name"].encode() + b".so"),
@@ -84,16 +84,16 @@ def tree_l2_vectors(root: bytes) -> None:
 
 
 def tree_signature_examples(root: bytes) -> None:
-    """Пример каждой сигнатуры из signatures/ — в ELF-файле; там же не-ELF с той же строкой."""
+    """Пример каждой сигнатуры L2 из векторов — в ELF-файле; там же не-ELF с той же строкой."""
     index = 0
-    for path in sorted((REPO / "signatures").glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for item in data["signatures"]:
-            for example in item["examples"]:
-                raw = example["match"].encode("ascii").replace(b"\\x00", b"\x00")
-                write(os.path.join(root, b"bin", b"elf%03d" % index), ELF_MAGIC + b"\0" + raw + b"\0")
-                write(os.path.join(root, b"share", b"text%03d" % index), raw)
-                index += 1
+    for vector in vectors("l2_vectors.json"):
+        if not vector["name"].startswith("example_"):
+            continue
+        [hit] = vector["hits"]
+        raw = hit["match"].encode("ascii").replace(b"\\x00", b"\x00")
+        write(os.path.join(root, b"bin", b"elf%03d" % index), ELF_MAGIC + b"\0" + raw + b"\0")
+        write(os.path.join(root, b"share", b"text%03d" % index), raw)
+        index += 1
 
 
 def tree_escape_names(root: bytes) -> None:
@@ -231,25 +231,28 @@ def _elfgen():
 
 
 def _l3_symbols(set_id: str) -> list[bytes]:
-    """Имена набора set_id из signatures/l3/, по возрастанию, как в файле."""
-    for path in sorted((REPO / "signatures" / "l3").glob("*.json")):
-        for item in json.loads(path.read_text(encoding="utf-8"))["symbol_sets"]:
+    """Имена набора set_id из signatures/l3.json, по возрастанию, как в файле."""
+    libraries = json.loads((REPO / "signatures" / "l3.json").read_text(encoding="utf-8"))["libraries"]
+    for library in libraries:
+        for item in library["symbol_sets"]:
             if item["id"] == set_id:
                 return [name.encode("ascii") for name in item["symbols"]]
     raise KeyError(set_id)
 
 
 def tree_l3_signature_examples(root: bytes) -> None:
-    """Правило 10: каждый пример SONAME и каждый набор имён целиком из signatures/l3/."""
+    """Правило 10: каждый пример SONAME из векторов и каждый набор имён из signatures/l3.json."""
     make_elf = _elfgen().make_elf
     os.makedirs(root)
-    for path in sorted((REPO / "signatures" / "l3").glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for item in data["sonames"]:
-            for example in item["examples"]:
-                soname = example["soname"].encode("ascii")
-                write(os.path.join(root, item["id"].encode(), soname), make_elf(soname).data)
-        for item in data["symbol_sets"]:
+    for vector in vectors("l3_vectors.json"):
+        if not vector["name"].startswith("example_"):
+            continue
+        [hit] = vector["hits"]
+        soname = vector["soname"].encode("ascii")
+        write(os.path.join(root, hit["signature_id"].encode(), soname), make_elf(soname).data)
+    libraries = json.loads((REPO / "signatures" / "l3.json").read_text(encoding="utf-8"))["libraries"]
+    for library in libraries:
+        for item in library["symbol_sets"]:
             symbols = [name.encode("ascii") for name in item["symbols"]]
             write(os.path.join(root, item["id"].encode() + b".so"), make_elf(None, symbols).data)
 

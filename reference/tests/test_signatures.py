@@ -1,8 +1,8 @@
 """Тесты L2: сигнатуры и поиск строк версий, правило 9 (rules.md).
 
 Поиск сверяется с docs/output-schema/checks/l2_vectors.json: это общие
-векторы для C++ и Python, ожидания в них записаны руками. Файлы signatures/
-сверяются со своими примерами.
+векторы для C++ и Python, ожидания в них записаны руками. Примеры сигнатур
+из signatures/l2.json тоже лежат в векторах, отдельно от правил.
 """
 
 import json
@@ -25,9 +25,35 @@ def unescape(text):
     return re.sub(rb"\\x([0-9a-f]{2})", lambda m: bytes([int(m.group(1), 16)]), text.encode())
 
 
+def anchor_bytes(text):
+    """Якорь из JSON в байты: \\xNN — байт, \\\\ — обратная косая черта."""
+    result = bytearray()
+    position = 0
+    while position < len(text):
+        if text[position] == "\\" and text[position + 1] == "x":
+            result.append(int(text[position + 2 : position + 4], 16))
+            position += 4
+        elif text[position] == "\\":
+            result.append(0x5C)
+            position += 2
+        else:
+            result += text[position].encode("ascii")
+            position += 1
+    return bytes(result)
+
+
 def compiled(items):
     return sorted(
-        (Signature(s["id"], s["name"], "high", re.compile(s["pattern"].encode())) for s in items),
+        (
+            Signature(
+                s["id"],
+                s["component"],
+                s.get("confidence", "high"),
+                anchor_bytes(s["anchor"]),
+                re.compile(s["pattern"].encode()),
+            )
+            for s in items
+        ),
         key=lambda s: s.id,
     )
 
@@ -58,89 +84,101 @@ def test_match_is_the_file_from_offset():
             assert data[hit.offset : hit.offset + len(hit.match)] == hit.match
 
 
-# --- signatures/ в репозитории
+def test_anchor_absent_skips_signature():
+    signature = Signature(
+        "lib-version", "lib", "high", b"absent-anchor", re.compile(b"lib ([0-9]+)")
+    )
+    assert find(b"lib 1.0", [signature]) == []
+
+
+# --- signatures/l2.json в репозитории
 
 
 def test_load_repository_signatures():
     signatures = load()
     assert [s.id for s in signatures] == sorted(s.id for s in signatures)
     assert len({s.id for s in signatures}) == len(signatures)
-    assert {s.name for s in signatures} >= {"busybox", "dnsmasq", "openssl", "zlib"}
+    assert {s.component for s in signatures} >= {"busybox", "dnsmasq", "openssl", "zlib"}
     assert all(s.confidence in ("high", "medium", "low") for s in signatures)
+    assert all(s.anchor for s in signatures)
 
 
-def repository_examples():
-    for path in sorted(l2.DEFAULT_DIR.glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for item in data["signatures"]:
-            for example in item["examples"]:
-                yield pytest.param(item["id"], example, id=f"{item['id']}-{example['version']}")
-
-
-@pytest.mark.parametrize(("signature_id", "example"), list(repository_examples()))
-def test_repository_examples(signature_id, example):
-    """Каждый пример из файла находит ровно своя сигнатура, с его версией, в середине мусора."""
-    data = b"\x00\xff" + unescape(example["match"]) + b"\xfe\x00"
-    hits = find(data, load())
-    assert [(h.signature.id, h.version, h.offset) for h in hits] == [
-        (signature_id, example["version"], 2)
-    ]
+def test_repository_anchors_are_in_vector_matches():
+    anchors = {signature.id: signature.anchor for signature in load()}
+    for vector in VECTORS:
+        for hit in vector["hits"]:
+            anchor = anchors.get(hit["signature_id"])
+            if anchor is not None:
+                assert anchor in unescape(hit["match"])
 
 
 # --- загрузка
 
 
-def write(directory, name, content):
-    (directory / f"{name}.json").write_text(
+def write(directory, content):
+    (directory / l2.FILE_NAME).write_text(
         content if isinstance(content, str) else json.dumps(content), encoding="utf-8"
     )
 
 
-def signature(id_="lib-version", pattern="lib ([0-9]+)", confidence="high"):
-    return {"id": id_, "pattern": pattern, "confidence": confidence, "examples": []}
+def rule(
+    id_="lib-version",
+    component="lib",
+    anchor="lib ",
+    pattern="lib ([0-9]+)",
+    confidence="high",
+):
+    return {
+        "id": id_,
+        "component": component,
+        "confidence": confidence,
+        "anchor": anchor,
+        "pattern": pattern,
+    }
 
 
-def test_load_sorted_by_id_across_files(tmp_path):
-    write(tmp_path, "zz", {"name": "zz", "signatures": [signature("a-first", "zz ([0-9]+)")]})
-    write(tmp_path, "aa", {"name": "aa", "signatures": [signature("b-second", "aa ([0-9]+)")]})
-    assert [(s.id, s.name) for s in load(tmp_path)] == [("a-first", "zz"), ("b-second", "aa")]
+def document(signatures):
+    return {"format_version": 2, "signatures": signatures}
+
+
+def test_load_sorted_by_id(tmp_path):
+    write(tmp_path, document([rule("b-second", "zz", "zz "), rule("a-first", "aa", "aa ")]))
+    assert [(s.id, s.component) for s in load(tmp_path)] == [("a-first", "aa"), ("b-second", "zz")]
 
 
 def test_load_from_env(tmp_path, monkeypatch):
-    write(tmp_path, "lib", {"name": "lib", "signatures": [signature()]})
+    write(tmp_path, document([rule()]))
     monkeypatch.setenv(l2.DIR_ENV, str(tmp_path))
     assert [s.id for s in load()] == ["lib-version"]
 
 
 @pytest.mark.parametrize(
-    ("files", "message"),
+    ("content", "message"),
     [
-        ({}, "нет ни одной сигнатуры"),
-        ({"lib": "{"}, "JSONDecodeError"),
-        ({"lib": {"name": "other", "signatures": [signature()]}}, "не как у файла"),
-        ({"lib": {"name": "lib"}}, "KeyError"),
-        ({"lib": {"name": "lib", "signatures": [signature(pattern="lib [0-9]+")]}}, "ровно одна"),
-        (
-            {"lib": {"name": "lib", "signatures": [signature(pattern="(lib) ([0-9]+)")]}},
-            "ровно одна",
-        ),
-        ({"lib": {"name": "lib", "signatures": [signature(pattern="lib (")]}}, "error"),
-        (
-            {
-                "a": {"name": "a", "signatures": [signature("same", "a ([0-9]+)")]},
-                "b": {"name": "b", "signatures": [signature("same", "b ([0-9]+)")]},
-            },
-            "повторяются",
-        ),
+        ("{", "JSONDecodeError"),
+        ({"signatures": []}, "ровно поля"),
+        ({"format_version": 1, "signatures": [rule()]}, "format_version"),
+        ({"format_version": 2, "signatures": []}, "непустой список"),
+        ({"format_version": 2, "signatures": [{**rule(), "examples": []}]}, "ровно поля"),
+        (document([rule(id_="UPPER")]), "плохой id"),
+        (document([rule(component="UPPER")]), "component"),
+        (document([rule(confidence="certain")]), "confidence"),
+        (document([rule(anchor="")]), "непустая"),
+        (document([rule(anchor="lib \\d")]), "обратная косая"),
+        (document([rule(pattern="lib [0-9]+")]), "ровно одна"),
+        (document([rule(pattern="(lib) ([0-9]+)")]), "ровно одна"),
+        (document([rule(pattern="lib (")]), "error"),
+        (document([rule("same"), rule("same", anchor="lib ")]), "повторяются"),
     ],
 )
-def test_load_errors(tmp_path, files, message):
-    for name, content in files.items():
-        write(tmp_path, name, content)
+def test_load_errors(tmp_path, content, message):
+    write(tmp_path, content)
     with pytest.raises(SignatureError, match=message):
         load(tmp_path)
 
 
-def test_load_missing_dir(tmp_path):
+def test_load_missing_file(tmp_path):
+    with pytest.raises(SignatureError):
+        load(tmp_path)
     with pytest.raises(SignatureError):
         load(tmp_path / "nope")

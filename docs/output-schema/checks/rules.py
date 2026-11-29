@@ -311,45 +311,80 @@ def check_pattern(pattern: str) -> None:
 SIGNATURE_VERSION = re.compile(rb"[A-Za-z0-9+._~-]+")
 
 
-def check_signature_file(data: object) -> list[str]:
-    """Правило 9.1: файл signatures/<name>.json. Возвращает id сигнатур, иначе PatternError.
+def check_anchor(text: object) -> bytes:
+    r"""Правило 9.1: якорь в байтах. \xNN — байт до 7f, \\ — обратная косая черта."""
+    if not isinstance(text, str) or not text:
+        raise PatternError("anchor — непустая строка")
 
-    Каждый пример — match по правилу 3 — должен находиться шаблоном целиком
-    и давать указанную версию.
-    """
-    if not isinstance(data, dict) or set(data) != {"name", "signatures"}:
-        raise PatternError("в файле ровно поля name и signatures")
-    if not isinstance(data["name"], str) or not _SIGNATURE_NAME.fullmatch(data["name"]):
-        raise PatternError("name — строчные латинские буквы, цифры, + . _ -")
+    result = bytearray()
+    position = 0
+
+    while position < len(text):
+        char = text[position]
+        if char == "\\":
+            kind = text[position + 1 : position + 2]
+            if kind == "x":
+                digits = text[position + 2 : position + 4]
+                if len(digits) != 2 or any(digit not in "0123456789abcdef" for digit in digits):
+                    raise PatternError(f"anchor: {text!r}: нужен \\xNN из двух строчных цифр")
+                value = int(digits, 16)
+                if value > 0x7F:
+                    raise PatternError(f"anchor: {text!r}: \\xNN больше 7f")
+                result.append(value)
+                position += 4
+            elif kind == "\\":
+                result.append(0x5C)
+                position += 2
+            else:
+                raise PatternError(f"anchor: {text!r}: обратная косая только перед x или \\")
+        else:
+            if not 0x20 <= ord(char) <= 0x7E:
+                raise PatternError(f"anchor: {text!r}: только печатаемый ASCII")
+            result += char.encode("ascii")
+            position += 1
+
+    return bytes(result)
+
+
+def check_l2_file(data: object) -> tuple[list[str], dict[str, bytes]]:
+    """Правило 9.1: файл signatures/l2.json. Возвращает id правил и якоря в байтах,
+    иначе PatternError."""
+    if not isinstance(data, dict) or set(data) != {"format_version", "signatures"}:
+        raise PatternError("в файле ровно поля format_version и signatures")
+    if data["format_version"] != 2:
+        raise PatternError("format_version равен 2")
     signatures = data["signatures"]
     if not isinstance(signatures, list) or not signatures:
         raise PatternError("signatures — непустой список")
 
     ids = []
+    anchors: dict[str, bytes] = {}
+
     for signature in signatures:
-        if not isinstance(signature, dict) or set(signature) != {"id", "pattern", "confidence", "examples"}:
-            raise PatternError("у сигнатуры ровно поля id, pattern, confidence, examples")
+        if not isinstance(signature, dict) or set(signature) != {
+            "id", "component", "confidence", "anchor", "pattern"
+        }:
+            raise PatternError("у правила ровно поля id, component, confidence, anchor, pattern")
         if not isinstance(signature["id"], str) or not _SIGNATURE_ID.fullmatch(signature["id"]):
             raise PatternError(f"плохой id: {signature['id']!r}")
+        if (
+            not isinstance(signature["component"], str)
+            or not _SIGNATURE_NAME.fullmatch(signature["component"])
+        ):
+            raise PatternError(f"{signature['id']}: component — строчные латинские буквы, цифры, + . _ -")
         if signature["confidence"] not in CONFIDENCES:
             raise PatternError(f"{signature['id']}: confidence из {CONFIDENCES}")
+        anchors[signature["id"]] = check_anchor(signature["anchor"])
         check_pattern(signature["pattern"])
         compiled = re.compile(signature["pattern"].encode("ascii"))
         # Без якорей и просмотров шаблон, который может совпасть с пустым, совпадает и с b""
         if compiled.match(b"") is not None:
             raise PatternError(f"{signature['id']}: шаблон совпадает с пустой строкой")
-        examples = signature["examples"]
-        if not isinstance(examples, list) or not examples:
-            raise PatternError(f"{signature['id']}: нужен хотя бы один пример")
-        for example in examples:
-            raw = unescape(example["match"])
-            found = compiled.fullmatch(raw)
-            if found is None or found.group(1).decode("ascii") != example["version"]:
-                raise PatternError(f"{signature['id']}: пример {example['match']!r} не даёт {example['version']}")
-            if not SIGNATURE_VERSION.fullmatch(found.group(1)):
-                raise PatternError(f"{signature['id']}: версия {example['version']!r} не по правилу 9.5")
         ids.append(signature["id"])
-    return ids
+
+    if len(ids) != len(set(ids)):
+        raise PatternError("id правил повторяются")
+    return ids, anchors
 
 
 # Правило 10.1: экспортируемое имя в наборе L3 — имя функции или переменной C
@@ -361,74 +396,93 @@ def _check_version_text(text: object, where: str) -> None:
         raise PatternError(f"{where}: {text!r} — не версия по правилу 9.5")
 
 
-def check_l3_signature_file(data: object) -> list[str]:
-    """Правило 10.1: файл signatures/l3/<name>.json. Возвращает id сигнатур, иначе PatternError."""
-    if not isinstance(data, dict) or set(data) != {"name", "sonames", "symbol_sets"}:
-        raise PatternError("в файле ровно поля name, sonames и symbol_sets")
-    if not isinstance(data["name"], str) or not _SIGNATURE_NAME.fullmatch(data["name"]):
-        raise PatternError("name — строчные латинские буквы, цифры, + . _ -")
-    sonames, symbol_sets = data["sonames"], data["symbol_sets"]
-    if not isinstance(sonames, list) or not isinstance(symbol_sets, list) or not sonames + symbol_sets:
-        raise PatternError("sonames и symbol_sets — списки, хотя бы один не пуст")
+def check_l3_file(data: object) -> list[str]:
+    """Правило 10.1: файл signatures/l3.json. Возвращает id правил, иначе PatternError."""
+    if not isinstance(data, dict) or set(data) != {"format_version", "libraries"}:
+        raise PatternError("в файле ровно поля format_version и libraries")
+    if data["format_version"] != 2:
+        raise PatternError("format_version равен 2")
+    libraries = data["libraries"]
+    if not isinstance(libraries, list) or not libraries:
+        raise PatternError("libraries — непустой список")
 
     ids = []
-    for signature in sonames:
-        if not isinstance(signature, dict) or set(signature) != {"id", "pattern", "confidence", "versions", "examples"}:
-            raise PatternError("у сигнатуры SONAME ровно поля id, pattern, confidence, versions, examples")
-        sid = signature["id"]
-        if not isinstance(sid, str) or not _SIGNATURE_ID.fullmatch(sid):
-            raise PatternError(f"плохой id: {sid!r}")
-        if signature["confidence"] not in CONFIDENCES:
-            raise PatternError(f"{sid}: confidence из {CONFIDENCES}")
-        check_pattern(signature["pattern"])
-        compiled = re.compile(signature["pattern"].encode("ascii"))
-        if compiled.match(b"") is not None:
-            raise PatternError(f"{sid}: шаблон совпадает с пустой строкой")
-        versions = signature["versions"]
-        if not isinstance(versions, dict):
-            raise PatternError(f"{sid}: versions — объект")
-        for abi, bounds in versions.items():
-            _check_version_text(abi, f"{sid}: номер")
-            if not isinstance(bounds, dict) or set(bounds) != {"min", "max"}:
-                raise PatternError(f"{sid}: у диапазона ровно поля min и max")
-            _check_version_text(bounds["min"], f"{sid}: min")
-            _check_version_text(bounds["max"], f"{sid}: max")
-            # id диапазона — «имя@мин..макс»: «..» внутри границы сделал бы его неоднозначным
-            if ".." in bounds["min"] + "|" + bounds["max"] or bounds["min"] == bounds["max"]:
-                raise PatternError(f"{sid}: границы без «..» и не равны друг другу")
-        examples = signature["examples"]
-        if not isinstance(examples, list) or not examples:
-            raise PatternError(f"{sid}: нужен хотя бы один пример")
-        for example in examples:
-            found = compiled.fullmatch(unescape(example["soname"]))
-            if found is None or found.group(1).decode("ascii") != example["abi"]:
-                raise PatternError(f"{sid}: пример {example['soname']!r} не даёт {example['abi']}")
-        ids.append(sid)
 
-    for signature in symbol_sets:
-        if not isinstance(signature, dict) or set(signature) != {"id", "symbols", "min_match"}:
-            raise PatternError("у набора имён ровно поля id, symbols, min_match")
-        sid = signature["id"]
-        if not isinstance(sid, str) or not _SIGNATURE_ID.fullmatch(sid):
-            raise PatternError(f"плохой id: {sid!r}")
-        symbols = signature["symbols"]
-        if not isinstance(symbols, list) or not symbols or not all(
-            isinstance(s, str) and L3_SYMBOL.fullmatch(s) for s in symbols
+    for library in libraries:
+        if not isinstance(library, dict) or set(library) != {
+            "component", "sonames", "symbol_sets"
+        }:
+            raise PatternError("у библиотеки ровно поля component, sonames, symbol_sets")
+        if (
+            not isinstance(library["component"], str)
+            or not _SIGNATURE_NAME.fullmatch(library["component"])
         ):
-            raise PatternError(f"{sid}: symbols — непустой список имён C")
-        # Одна запись: по возрастанию побайтово и без повторов
-        if symbols != sorted(set(symbols)):
-            raise PatternError(f"{sid}: symbols по возрастанию и без повторов")
-        levels = signature["min_match"]
-        if not isinstance(levels, dict) or not levels or set(levels) - set(CONFIDENCES):
-            raise PatternError(f"{sid}: min_match — пороги для high, medium, low")
-        previous = len(symbols) + 1
-        for confidence in CONFIDENCES:
-            if confidence not in levels:
-                continue
-            threshold = levels[confidence]
-            if type(threshold) is not int or not 1 <= threshold <= len(symbols) or threshold >= previous:
-                raise PatternError(f"{sid}: порог {confidence} от 1 до числа имён, выше уверенность — выше порог")
-            previous = threshold
-        ids.append(sid)
+            raise PatternError("component — строчные латинские буквы, цифры, + . _ -")
+        sonames, symbol_sets = library["sonames"], library["symbol_sets"]
+        if (
+            not isinstance(sonames, list)
+            or not isinstance(symbol_sets, list)
+            or not sonames + symbol_sets
+        ):
+            raise PatternError("sonames и symbol_sets — списки, хотя бы один не пуст")
+
+        for signature in sonames:
+            if not isinstance(signature, dict) or set(signature) != {
+                "id", "pattern", "confidence", "versions"
+            }:
+                raise PatternError("у правила SONAME ровно поля id, pattern, confidence, versions")
+            sid = signature["id"]
+            if not isinstance(sid, str) or not _SIGNATURE_ID.fullmatch(sid):
+                raise PatternError(f"плохой id: {sid!r}")
+            if signature["confidence"] not in CONFIDENCES:
+                raise PatternError(f"{sid}: confidence из {CONFIDENCES}")
+            check_pattern(signature["pattern"])
+            compiled = re.compile(signature["pattern"].encode("ascii"))
+            if compiled.match(b"") is not None:
+                raise PatternError(f"{sid}: шаблон совпадает с пустой строкой")
+            versions = signature["versions"]
+            if not isinstance(versions, dict):
+                raise PatternError(f"{sid}: versions — объект")
+            for abi, bounds in versions.items():
+                _check_version_text(abi, f"{sid}: номер")
+                if not isinstance(bounds, dict) or set(bounds) != {"min", "max"}:
+                    raise PatternError(f"{sid}: у диапазона ровно поля min и max")
+                _check_version_text(bounds["min"], f"{sid}: min")
+                _check_version_text(bounds["max"], f"{sid}: max")
+                # id диапазона — «имя@мин..макс»: «..» внутри границы сделал бы его неоднозначным
+                if ".." in bounds["min"] + "|" + bounds["max"] or bounds["min"] == bounds["max"]:
+                    raise PatternError(f"{sid}: границы без «..» и не равны друг другу")
+            ids.append(sid)
+
+        for signature in symbol_sets:
+            if not isinstance(signature, dict) or set(signature) != {
+                "id", "symbols", "confidence_thresholds"
+            }:
+                raise PatternError("у набора имён ровно поля id, symbols, confidence_thresholds")
+            sid = signature["id"]
+            if not isinstance(sid, str) or not _SIGNATURE_ID.fullmatch(sid):
+                raise PatternError(f"плохой id: {sid!r}")
+            symbols = signature["symbols"]
+            if not isinstance(symbols, list) or not symbols or not all(
+                isinstance(s, str) and L3_SYMBOL.fullmatch(s) for s in symbols
+            ):
+                raise PatternError(f"{sid}: symbols — непустой список имён C")
+            # Одна запись: по возрастанию побайтово и без повторов
+            if symbols != sorted(set(symbols)):
+                raise PatternError(f"{sid}: symbols по возрастанию и без повторов")
+            levels = signature["confidence_thresholds"]
+            if not isinstance(levels, dict) or not levels or set(levels) - set(CONFIDENCES):
+                raise PatternError(f"{sid}: confidence_thresholds — пороги для high, medium, low")
+            previous = len(symbols) + 1
+            for confidence in CONFIDENCES:
+                if confidence not in levels:
+                    continue
+                threshold = levels[confidence]
+                if type(threshold) is not int or not 1 <= threshold <= len(symbols) or threshold >= previous:
+                    raise PatternError(f"{sid}: порог {confidence} от 1 до числа имён, выше уверенность — выше порог")
+                previous = threshold
+            ids.append(sid)
+
+    if len(ids) != len(set(ids)):
+        raise PatternError("id правил повторяются")
     return ids

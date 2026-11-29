@@ -1,8 +1,8 @@
 """Тесты L3: чтение ELF и сопоставление с сигнатурами, правило 10 (rules.md).
 
 Чтение сверяется с docs/output-schema/checks/elf_vectors.json, сопоставление —
-с l3_vectors.json: это общие векторы для C++ и Python. Файлы signatures/l3/
-сверяются со своими примерами.
+с l3_vectors.json: это общие векторы для C++ и Python. Примеры SONAME
+из signatures/l3.json тоже лежат в векторах, отдельно от правил.
 """
 
 import json
@@ -71,7 +71,7 @@ def compiled(vector):
     sonames = [
         SonameSignature(
             s["id"],
-            s["name"],
+            s["component"],
             s["confidence"],
             re.compile(s["pattern"].encode()),
             {abi: (r["min"], r["max"]) for abi, r in s["versions"].items()},
@@ -81,9 +81,13 @@ def compiled(vector):
     symbol_sets = [
         SymbolSet(
             s["id"],
-            s["name"],
+            s["component"],
             frozenset(name.encode() for name in s["symbols"]),
-            tuple((c, s["min_match"][c]) for c in l3.CONFIDENCES if c in s["min_match"]),
+            tuple(
+                (c, s["confidence_thresholds"][c])
+                for c in l3.CONFIDENCES
+                if c in s["confidence_thresholds"]
+            ),
         )
         for s in vector["symbol_sets"]
     ]
@@ -109,34 +113,15 @@ def test_l3_vectors(vector):
     assert [as_vector(h) for h in find(dynamic, compiled(vector))] == vector["hits"]
 
 
-# --- signatures/l3/ в репозитории
+# --- signatures/l3.json в репозитории
 
 
 def test_load_repository_signatures():
     signatures = load()
     ids = [s.id for s in signatures.sonames]
     assert ids == sorted(ids)
-    assert {s.name for s in signatures.sonames} >= {"openssl", "zlib", "mbedtls", "sqlite"}
+    assert {s.component for s in signatures.sonames} >= {"openssl", "zlib", "mbedtls", "sqlite"}
     assert all(s.symbols for s in signatures.symbol_sets)
-
-
-def repository_examples():
-    for path in sorted((l3.signatures_dir() / l3.SUBDIR).glob("*.json")):
-        data = json.loads(path.read_text(encoding="utf-8"))
-        for item in data["sonames"]:
-            for example in item["examples"]:
-                yield pytest.param(item, example, id=f"{item['id']}-{example['abi']}")
-
-
-@pytest.mark.parametrize(("item", "example"), list(repository_examples()))
-def test_repository_soname_examples(item, example):
-    """SONAME из примера находит его сигнатура, с диапазоном из versions, если он там есть."""
-    dynamic = Dynamic(example["soname"].encode(), 7, frozenset())
-    hits = [h for h in find(dynamic, load()) if h.signature_id == item["id"]]
-    bounds = item["versions"].get(example["abi"])
-    assert [(h.offset, h.version_range) for h in hits] == [
-        (7, (bounds["min"], bounds["max"]) if bounds else None)
-    ]
 
 
 def test_repository_symbol_sets_find_themselves():
@@ -151,118 +136,134 @@ def test_repository_symbol_sets_find_themselves():
 # --- загрузка
 
 
-def write(directory, name, content):
-    (directory / "l3").mkdir(exist_ok=True)
-    (directory / "l3" / f"{name}.json").write_text(
+def write(directory, content):
+    (directory / l3.FILE_NAME).write_text(
         content if isinstance(content, str) else json.dumps(content), encoding="utf-8"
     )
 
 
-def soname(id_="lib-soname", pattern="lib\\.so\\.([0-9]+)", confidence="medium", versions=None):
+def soname(id_="lib-soname", pattern=r"lib\.so\.([0-9]+)", confidence="medium", versions=None):
     return {
         "id": id_,
         "pattern": pattern,
         "confidence": confidence,
         "versions": versions or {},
-        "examples": [],
     }
 
 
-def symbol_set(id_="lib-symbols", symbols=("a", "b"), min_match=None):
-    return {"id": id_, "symbols": list(symbols), "min_match": min_match or {"low": 1}}
+def symbol_set(id_="lib-symbols", symbols=("a", "b"), confidence_thresholds=None):
+    return {
+        "id": id_,
+        "symbols": list(symbols),
+        "confidence_thresholds": confidence_thresholds or {"low": 1},
+    }
 
 
-def test_load_sorted_by_id_across_files(tmp_path):
-    write(tmp_path, "zz", {"name": "zz", "sonames": [soname("a-z")], "symbol_sets": []})
-    write(tmp_path, "aa", {"name": "aa", "sonames": [soname("b-a")], "symbol_sets": [symbol_set()]})
+def library(component="lib", sonames=(), symbol_sets=()):
+    return {
+        "component": component,
+        "sonames": list(sonames),
+        "symbol_sets": list(symbol_sets),
+    }
+
+
+def document(libraries):
+    return {"format_version": 2, "libraries": libraries}
+
+
+def test_load_sorted_by_id(tmp_path):
+    write(
+        tmp_path,
+        document(
+            [
+                library("zz", [soname("a-z")]),
+                library("aa", [soname("b-a")], [symbol_set()]),
+            ]
+        ),
+    )
     signatures = load(tmp_path)
-    assert [(s.id, s.name) for s in signatures.sonames] == [("a-z", "zz"), ("b-a", "aa")]
+    assert [(s.id, s.component) for s in signatures.sonames] == [("a-z", "zz"), ("b-a", "aa")]
     assert [(s.id, s.levels) for s in signatures.symbol_sets] == [("lib-symbols", (("low", 1),))]
 
 
 def test_load_levels_from_high_to_low(tmp_path):
-    item = symbol_set(symbols="abc", min_match={"low": 1, "high": 3, "medium": 2})
-    write(tmp_path, "lib", {"name": "lib", "sonames": [], "symbol_sets": [item]})
+    item = symbol_set(symbols="abc", confidence_thresholds={"low": 1, "high": 3, "medium": 2})
+    write(tmp_path, document([library(symbol_sets=[item])]))
     assert load(tmp_path).symbol_sets[0].levels == (("high", 3), ("medium", 2), ("low", 1))
 
 
 def test_load_from_env(tmp_path, monkeypatch):
-    write(tmp_path, "lib", {"name": "lib", "sonames": [soname()], "symbol_sets": []})
+    write(tmp_path, document([library(sonames=[soname()])]))
     monkeypatch.setenv(DIR_ENV, str(tmp_path))
     assert [s.id for s in load().sonames] == ["lib-soname"]
 
 
 @pytest.mark.parametrize(
-    ("files", "message"),
+    ("content", "message"),
     [
-        ({}, "нет ни одной сигнатуры"),
-        ({"lib": "{"}, "JSONDecodeError"),
-        ({"lib": {"name": "other", "sonames": [], "symbol_sets": []}}, "не как у файла"),
-        ({"lib": {"name": "lib", "sonames": []}}, "KeyError"),
-        ({"lib": {"name": "lib", "sonames": [soname(pattern="lib")], "symbol_sets": []}}, "одна"),
+        ("{", "JSONDecodeError"),
+        ({"libraries": []}, "ровно поля"),
+        ({"format_version": 1, "libraries": [library(sonames=[soname()])]}, "format_version"),
+        ({"format_version": 2, "libraries": []}, "непустой список"),
+        (document([{"component": "lib", "sonames": []}]), "ровно поля"),
+        (document([library()]), "хотя бы один"),
+        (document([library("UPPER", [soname()])]), "component"),
+        (document([library(sonames=[soname(pattern="lib")])]), "одна"),
+        (document([library(sonames=[soname(confidence="sure")])]), "confidence"),
+        (document([library(sonames=[soname(pattern="(")])]), "error"),
         (
-            {"lib": {"name": "lib", "sonames": [soname(confidence="sure")], "symbol_sets": []}},
-            "confidence",
-        ),
-        ({"lib": {"name": "lib", "sonames": [soname(pattern="(")], "symbol_sets": []}}, "error"),
-        (
-            {
-                "lib": {
-                    "name": "lib",
-                    "sonames": [],
-                    "symbol_sets": [symbol_set(min_match={"x": 1})],
-                }
-            },
-            "min_match",
+            document([library(symbol_sets=[{**symbol_set(), "min_match": {"low": 1}}])]),
+            "ровно поля",
         ),
         (
-            {
-                "lib": {
-                    "name": "lib",
-                    "sonames": [],
-                    "symbol_sets": [symbol_set(min_match={"low": 0})],
-                }
-            },
+            document([library(symbol_sets=[symbol_set(confidence_thresholds={"x": 1})])]),
+            "confidence_thresholds",
+        ),
+        (
+            document([library(symbol_sets=[symbol_set(confidence_thresholds={"low": 0})])]),
             "порог",
         ),
         (
-            {
-                "lib": {
-                    "name": "lib",
-                    "sonames": [],
-                    "symbol_sets": [symbol_set(symbols=("a",), min_match={"low": 2})],
-                }
-            },
+            document(
+                [
+                    library(
+                        symbol_sets=[symbol_set(symbols=("a",), confidence_thresholds={"low": 2})]
+                    )
+                ]
+            ),
             "порог",
         ),
         (
-            {
-                "lib": {
-                    "name": "lib",
-                    "sonames": [],
-                    "symbol_sets": [
-                        symbol_set(symbols=("a", "b"), min_match={"medium": 1, "low": 1})
-                    ],
-                }
-            },
+            document(
+                [
+                    library(
+                        symbol_sets=[
+                            symbol_set(
+                                symbols=("a", "b"),
+                                confidence_thresholds={"medium": 1, "low": 1},
+                            )
+                        ]
+                    )
+                ]
+            ),
             "не выше",
         ),
         (
-            {
-                "a": {"name": "a", "sonames": [soname("same")], "symbol_sets": []},
-                "b": {"name": "b", "sonames": [], "symbol_sets": [symbol_set("same")]},
-            },
+            document(
+                [library(sonames=[soname("same")]), library(symbol_sets=[symbol_set("same")])]
+            ),
             "повторяются",
         ),
     ],
 )
-def test_load_errors(tmp_path, files, message):
-    for name, content in files.items():
-        write(tmp_path, name, content)
+def test_load_errors(tmp_path, content, message):
+    write(tmp_path, content)
     with pytest.raises(SignatureError, match=message):
         load(tmp_path)
 
 
-def test_load_missing_dir(tmp_path):
+def test_load_missing_file(tmp_path):
+    with pytest.raises(SignatureError):
+        load(tmp_path)
     with pytest.raises(SignatureError):
         load(tmp_path / "nope")

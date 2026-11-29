@@ -6,8 +6,10 @@
     "signatures": [
       {
         "id": "openssl-version",
-        "name": "openssl",
-        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+[a-z]?) +[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}"
+        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+[a-z]?) +[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}",
+        "component": "openssl",
+        "anchor": "OpenSSL 3.0.22 2",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -26,8 +28,10 @@
     "signatures": [
       {
         "id": "lighttpd-version",
-        "name": "lib",
-        "pattern": "lighttpd/([0-9]+\\.[0-9]+\\.[0-9]+)"
+        "pattern": "lighttpd/([0-9]+\\.[0-9]+\\.[0-9]+)",
+        "component": "lib",
+        "anchor": "lighttpd/1.4.85",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -46,8 +50,10 @@
     "signatures": [
       {
         "id": "curl-libcurl",
-        "name": "lib",
-        "pattern": "libcurl/([0-9]+\\.[0-9]+\\.[0-9]+)"
+        "pattern": "libcurl/([0-9]+\\.[0-9]+\\.[0-9]+)",
+        "component": "lib",
+        "anchor": "libcurl/",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -72,13 +78,17 @@
     "signatures": [
       {
         "id": "zlib-inflate",
-        "name": "lib",
-        "pattern": " inflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Mark Adler"
+        "pattern": " inflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Mark Adler",
+        "component": "lib",
+        "anchor": " inflate 1.3.1 C",
+        "confidence": "high"
       },
       {
         "id": "zlib-deflate",
-        "name": "lib",
-        "pattern": " deflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Jean-loup Gailly"
+        "pattern": " deflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Jean-loup Gailly",
+        "component": "lib",
+        "anchor": " deflate 1.3.1 C",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -103,8 +113,10 @@
     "signatures": [
       {
         "id": "dnsmasq-copyright",
-        "name": "lib",
-        "pattern": "Copyright \\(c\\) 2000-[0-9]{4} Simon Kelley\\x00+([0-9]+\\.[0-9]+)\\x00"
+        "pattern": "Copyright \\(c\\) 2000-[0-9]{4} Simon Kelley\\x00+([0-9]+\\.[0-9]+)\\x00",
+        "component": "lib",
+        "anchor": "Copyright (c) 20",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -123,8 +135,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "v([0-9]+(?:\\.[0-9]+){0,3})"
+        "pattern": "v([0-9]+(?:\\.[0-9]+){0,3})",
+        "component": "lib",
+        "anchor": "v1.2",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -149,8 +163,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "a(a+)"
+        "pattern": "a(a+)",
+        "component": "lib",
+        "anchor": "aaaa",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -169,8 +185,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "ver ([0-9]+\\.[0-9]+(?:-rc|-rc1))"
+        "pattern": "ver ([0-9]+\\.[0-9]+(?:-rc|-rc1))",
+        "component": "lib",
+        "anchor": "ver 1.2-rc",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -189,8 +207,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "x([a-z@-]+)"
+        "pattern": "x([a-z@-]+)",
+        "component": "lib",
+        "anchor": "x-ab",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -209,8 +229,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "V=([A-Za-z0-9+._~-]+);"
+        "pattern": "V=([A-Za-z0-9+._~-]+);",
+        "component": "lib",
+        "anchor": "V=Az09+._~-;",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -229,8 +251,10 @@
     "signatures": [
       {
         "id": "busybox-banner",
-        "name": "lib",
-        "pattern": "BusyBox v([0-9]+\\.[0-9]+\\.[0-9]+)\\x00"
+        "pattern": "BusyBox v([0-9]+\\.[0-9]+\\.[0-9]+)\\x00",
+        "component": "lib",
+        "anchor": "BusyBox v1.36.1\\x00",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -249,8 +273,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "v([a-z0-9]+)"
+        "pattern": "v([a-z0-9]+)",
+        "component": "lib",
+        "anchor": "v2",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -269,8 +295,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "Kz{600}([0-9]+\\.[0-9]+)"
+        "pattern": "Kz{600}([0-9]+\\.[0-9]+)",
+        "component": "lib",
+        "anchor": "Kzzzzzzzzzzzzzzz",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -290,8 +318,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+)"
+        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+)",
+        "component": "lib",
+        "anchor": "OpenSSL ",
+        "confidence": "high"
       }
     ],
     "hits": []
@@ -303,8 +333,10 @@
     "signatures": [
       {
         "id": "s",
-        "name": "lib",
-        "pattern": "x([0-9]+)"
+        "pattern": "x([0-9]+)",
+        "component": "lib",
+        "anchor": "x",
+        "confidence": "high"
       }
     ],
     "hits": []
@@ -316,8 +348,10 @@
     "signatures": [
       {
         "id": "lua-ident",
-        "name": "lua",
-        "pattern": "\\$Lua(?:Version)?: Lua ([0-9]+\\.[0-9]+\\.[0-9]+) +Copyright \\(C\\) 1994-[0-9]{4} Lua\\.org"
+        "pattern": "\\$Lua(?:Version)?: Lua ([0-9]+\\.[0-9]+\\.[0-9]+) +Copyright \\(C\\) 1994-[0-9]{4} Lua\\.org",
+        "component": "lua",
+        "anchor": "$LuaVersion: Lua",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -336,8 +370,10 @@
     "signatures": [
       {
         "id": "ncurses-version",
-        "name": "ncurses",
-        "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00"
+        "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00",
+        "component": "ncurses",
+        "anchor": "ncurses 6.4.2022",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -356,8 +392,10 @@
     "signatures": [
       {
         "id": "libpcap-version",
-        "name": "libpcap",
-        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)"
+        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)",
+        "component": "libpcap",
+        "anchor": "libpcap version ",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -376,8 +414,10 @@
     "signatures": [
       {
         "id": "openvpn-title",
-        "name": "openvpn",
-        "pattern": "OpenVPN ([0-9]+\\.[0-9]+\\.[0-9]+) [a-z0-9_]+(?:-[a-z0-9_.]+){1,3} \\["
+        "pattern": "OpenVPN ([0-9]+\\.[0-9]+\\.[0-9]+) [a-z0-9_]+(?:-[a-z0-9_.]+){1,3} \\[",
+        "component": "openvpn",
+        "anchor": "OpenVPN 2.5.8 mi",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -396,8 +436,10 @@
     "signatures": [
       {
         "id": "nginx-version",
-        "name": "nginx",
-        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)"
+        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)",
+        "component": "nginx",
+        "anchor": "nginx/1.25.0 (",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -416,8 +458,10 @@
     "signatures": [
       {
         "id": "miniupnpd-server",
-        "name": "miniupnpd",
-        "pattern": "UPnP/1\\.[01] MiniUPnPd/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+        "pattern": "UPnP/1\\.[01] MiniUPnPd/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)",
+        "component": "miniupnpd",
+        "anchor": "UPnP/1.1 MiniUPn",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -436,8 +480,10 @@
     "signatures": [
       {
         "id": "strongswan-charon",
-        "name": "strongswan",
-        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), "
+        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), ",
+        "component": "strongswan",
+        "anchor": "daemon (strongSw",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -456,8 +502,10 @@
     "signatures": [
       {
         "id": "gnutls-debug-log",
-        "name": "gnutls",
-        "pattern": "Enabled GnuTLS ([0-9]+\\.[0-9]+\\.[0-9]+) logging\\.\\.\\."
+        "pattern": "Enabled GnuTLS ([0-9]+\\.[0-9]+\\.[0-9]+) logging\\.\\.\\.",
+        "component": "gnutls",
+        "anchor": "Enabled GnuTLS 3",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -476,8 +524,10 @@
     "signatures": [
       {
         "id": "dropbear-ident",
-        "name": "dropbear",
-        "pattern": "SSH-2\\.0-dropbear_([0-9]{4}\\.[0-9]{2})"
+        "pattern": "SSH-2\\.0-dropbear_([0-9]{4}\\.[0-9]{2})",
+        "component": "dropbear",
+        "anchor": "SSH-2.0-dropbear",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -496,8 +546,10 @@
     "signatures": [
       {
         "id": "dropbear-version",
-        "name": "dropbear",
-        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s"
+        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s",
+        "component": "dropbear",
+        "anchor": "2024.86\\x00Dropbear",
+        "confidence": "medium"
       }
     ],
     "hits": [
@@ -516,8 +568,10 @@
     "signatures": [
       {
         "id": "avahi-starting",
-        "name": "avahi",
-        "pattern": "%s ([0-9]+\\.[0-9]+(?:-rc[0-9]+)?) starting up\\."
+        "pattern": "%s ([0-9]+\\.[0-9]+(?:-rc[0-9]+)?) starting up\\.",
+        "component": "avahi",
+        "anchor": "%s 0.9-rc5 start",
+        "confidence": "medium"
       }
     ],
     "hits": [
@@ -536,8 +590,10 @@
     "signatures": [
       {
         "id": "samba-server-string",
-        "name": "samba",
-        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)\\x00+Samba %s\\x00"
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)\\x00+Samba %s\\x00",
+        "component": "samba",
+        "anchor": "\\x004.18.11\\x00Samba %",
+        "confidence": "medium"
       }
     ],
     "hits": [
@@ -556,8 +612,10 @@
     "signatures": [
       {
         "id": "libevent-version",
-        "name": "libevent",
-        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)-stable\\x00"
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)-stable\\x00",
+        "component": "libevent",
+        "anchor": "\\x002.1.12-stable\\x00",
+        "confidence": "medium"
       }
     ],
     "hits": [
@@ -576,8 +634,10 @@
     "signatures": [
       {
         "id": "glibc-banner",
-        "name": "glibc",
-        "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]"
+        "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]",
+        "component": "glibc",
+        "anchor": "GNU C Library (G",
+        "confidence": "high"
       }
     ],
     "hits": [
@@ -586,6 +646,1612 @@
         "version": "2.36",
         "offset": 67,
         "match": "GNU C Library (GNU libc) stable release version 2.36."
+      }
+    ]
+  },
+  {
+    "name": "example_030",
+    "about": "пример сигнатуры avahi-starting",
+    "input_hex": "00ff257320302e38207374617274696e672075702efe00",
+    "signatures": [
+      {
+        "id": "avahi-starting",
+        "component": "avahi",
+        "confidence": "medium",
+        "anchor": " starting up.",
+        "pattern": "%s ([0-9]+\\.[0-9]+(?:-rc[0-9]+)?) starting up\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "avahi-starting",
+        "version": "0.8",
+        "offset": 2,
+        "match": "%s 0.8 starting up."
+      }
+    ]
+  },
+  {
+    "name": "example_031",
+    "about": "пример сигнатуры avahi-starting",
+    "input_hex": "00ff257320302e392d726335207374617274696e672075702efe00",
+    "signatures": [
+      {
+        "id": "avahi-starting",
+        "component": "avahi",
+        "confidence": "medium",
+        "anchor": " starting up.",
+        "pattern": "%s ([0-9]+\\.[0-9]+(?:-rc[0-9]+)?) starting up\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "avahi-starting",
+        "version": "0.9-rc5",
+        "offset": 2,
+        "match": "%s 0.9-rc5 starting up."
+      }
+    ]
+  },
+  {
+    "name": "example_032",
+    "about": "пример сигнатуры busybox-banner",
+    "input_hex": "00ff42757379426f782076312e33332e32fe00",
+    "signatures": [
+      {
+        "id": "busybox-banner",
+        "component": "busybox",
+        "confidence": "high",
+        "anchor": "BusyBox v",
+        "pattern": "BusyBox v([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "busybox-banner",
+        "version": "1.33.2",
+        "offset": 2,
+        "match": "BusyBox v1.33.2"
+      }
+    ]
+  },
+  {
+    "name": "example_033",
+    "about": "пример сигнатуры busybox-banner",
+    "input_hex": "00ff42757379426f782076312e33362e31fe00",
+    "signatures": [
+      {
+        "id": "busybox-banner",
+        "component": "busybox",
+        "confidence": "high",
+        "anchor": "BusyBox v",
+        "pattern": "BusyBox v([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "busybox-banner",
+        "version": "1.36.1",
+        "offset": 2,
+        "match": "BusyBox v1.36.1"
+      }
+    ]
+  },
+  {
+    "name": "example_034",
+    "about": "пример сигнатуры busybox-crond",
+    "input_hex": "00ff2862757379626f7820312e33332e3229fe00",
+    "signatures": [
+      {
+        "id": "busybox-crond",
+        "component": "busybox",
+        "confidence": "high",
+        "anchor": "(busybox ",
+        "pattern": "\\(busybox ([0-9]+\\.[0-9]+\\.[0-9]+)\\)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "busybox-crond",
+        "version": "1.33.2",
+        "offset": 2,
+        "match": "(busybox 1.33.2)"
+      }
+    ]
+  },
+  {
+    "name": "example_035",
+    "about": "пример сигнатуры busybox-crond",
+    "input_hex": "00ff2862757379626f7820312e33362e3129fe00",
+    "signatures": [
+      {
+        "id": "busybox-crond",
+        "component": "busybox",
+        "confidence": "high",
+        "anchor": "(busybox ",
+        "pattern": "\\(busybox ([0-9]+\\.[0-9]+\\.[0-9]+)\\)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "busybox-crond",
+        "version": "1.36.1",
+        "offset": 2,
+        "match": "(busybox 1.36.1)"
+      }
+    ]
+  },
+  {
+    "name": "example_036",
+    "about": "пример сигнатуры curl-libcurl",
+    "input_hex": "00ff6c69626375726c2f372e38332e31fe00",
+    "signatures": [
+      {
+        "id": "curl-libcurl",
+        "component": "curl",
+        "confidence": "high",
+        "anchor": "libcurl/",
+        "pattern": "libcurl/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "curl-libcurl",
+        "version": "7.83.1",
+        "offset": 2,
+        "match": "libcurl/7.83.1"
+      }
+    ]
+  },
+  {
+    "name": "example_037",
+    "about": "пример сигнатуры curl-libcurl",
+    "input_hex": "00ff6c69626375726c2f382e32322e30fe00",
+    "signatures": [
+      {
+        "id": "curl-libcurl",
+        "component": "curl",
+        "confidence": "high",
+        "anchor": "libcurl/",
+        "pattern": "libcurl/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "curl-libcurl",
+        "version": "8.22.0",
+        "offset": 2,
+        "match": "libcurl/8.22.0"
+      }
+    ]
+  },
+  {
+    "name": "example_038",
+    "about": "пример сигнатуры dnsmasq-copyright",
+    "input_hex": "00ff436f707972696768742028632920323030302d323032312053696d6f6e204b656c6c657900322e383500fe00",
+    "signatures": [
+      {
+        "id": "dnsmasq-copyright",
+        "component": "dnsmasq",
+        "confidence": "high",
+        "anchor": "Copyright (c) 2000-",
+        "pattern": "Copyright \\(c\\) 2000-[0-9]{4} Simon Kelley\\x00+([0-9]+\\.[0-9]+)\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dnsmasq-copyright",
+        "version": "2.85",
+        "offset": 2,
+        "match": "Copyright (c) 2000-2021 Simon Kelley\\x002.85\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_039",
+    "about": "пример сигнатуры dnsmasq-copyright",
+    "input_hex": "00ff436f707972696768742028632920323030302d323032362053696d6f6e204b656c6c657900322e393300fe00",
+    "signatures": [
+      {
+        "id": "dnsmasq-copyright",
+        "component": "dnsmasq",
+        "confidence": "high",
+        "anchor": "Copyright (c) 2000-",
+        "pattern": "Copyright \\(c\\) 2000-[0-9]{4} Simon Kelley\\x00+([0-9]+\\.[0-9]+)\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dnsmasq-copyright",
+        "version": "2.93",
+        "offset": 2,
+        "match": "Copyright (c) 2000-2026 Simon Kelley\\x002.93\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_040",
+    "about": "пример сигнатуры dnsmasq-copyright",
+    "input_hex": "00ff436f707972696768742028632920323030302d323032362053696d6f6e204b656c6c657900000000322e393300fe00",
+    "signatures": [
+      {
+        "id": "dnsmasq-copyright",
+        "component": "dnsmasq",
+        "confidence": "high",
+        "anchor": "Copyright (c) 2000-",
+        "pattern": "Copyright \\(c\\) 2000-[0-9]{4} Simon Kelley\\x00+([0-9]+\\.[0-9]+)\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dnsmasq-copyright",
+        "version": "2.93",
+        "offset": 2,
+        "match": "Copyright (c) 2000-2026 Simon Kelley\\x00\\x00\\x00\\x002.93\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_041",
+    "about": "пример сигнатуры dropbear-ident",
+    "input_hex": "00ff5353482d322e302d64726f70626561725f323032322e3833fe00",
+    "signatures": [
+      {
+        "id": "dropbear-ident",
+        "component": "dropbear",
+        "confidence": "high",
+        "anchor": "SSH-2.0-dropbear_",
+        "pattern": "SSH-2\\.0-dropbear_([0-9]{4}\\.[0-9]{2})"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-ident",
+        "version": "2022.83",
+        "offset": 2,
+        "match": "SSH-2.0-dropbear_2022.83"
+      }
+    ]
+  },
+  {
+    "name": "example_042",
+    "about": "пример сигнатуры dropbear-ident",
+    "input_hex": "00ff5353482d322e302d64726f70626561725f323032352e3839fe00",
+    "signatures": [
+      {
+        "id": "dropbear-ident",
+        "component": "dropbear",
+        "confidence": "high",
+        "anchor": "SSH-2.0-dropbear_",
+        "pattern": "SSH-2\\.0-dropbear_([0-9]{4}\\.[0-9]{2})"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-ident",
+        "version": "2025.89",
+        "offset": 2,
+        "match": "SSH-2.0-dropbear_2025.89"
+      }
+    ]
+  },
+  {
+    "name": "example_043",
+    "about": "пример сигнатуры dropbear-version",
+    "input_hex": "00ff323032302e38310044726f70626561722073657276657220762573fe00",
+    "signatures": [
+      {
+        "id": "dropbear-version",
+        "component": "dropbear",
+        "confidence": "medium",
+        "anchor": "Dropbear ",
+        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-version",
+        "version": "2020.81",
+        "offset": 2,
+        "match": "2020.81\\x00Dropbear server v%s"
+      }
+    ]
+  },
+  {
+    "name": "example_044",
+    "about": "пример сигнатуры dropbear-version",
+    "input_hex": "00ff323032322e38320044726f70626561722053534820636c69656e7420762573fe00",
+    "signatures": [
+      {
+        "id": "dropbear-version",
+        "component": "dropbear",
+        "confidence": "medium",
+        "anchor": "Dropbear ",
+        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-version",
+        "version": "2022.82",
+        "offset": 2,
+        "match": "2022.82\\x00Dropbear SSH client v%s"
+      }
+    ]
+  },
+  {
+    "name": "example_045",
+    "about": "пример сигнатуры dropbear-version",
+    "input_hex": "00ff323032342e38360044726f70626561722053534820636c69656e7420762573fe00",
+    "signatures": [
+      {
+        "id": "dropbear-version",
+        "component": "dropbear",
+        "confidence": "medium",
+        "anchor": "Dropbear ",
+        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-version",
+        "version": "2024.86",
+        "offset": 2,
+        "match": "2024.86\\x00Dropbear SSH client v%s"
+      }
+    ]
+  },
+  {
+    "name": "example_046",
+    "about": "пример сигнатуры dropbear-version",
+    "input_hex": "00ff323032352e38390044726f706265617220762573fe00",
+    "signatures": [
+      {
+        "id": "dropbear-version",
+        "component": "dropbear",
+        "confidence": "medium",
+        "anchor": "Dropbear ",
+        "pattern": "([0-9]{4}\\.[0-9]{2})\\x00+Dropbear (?:SSH client |server )?v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "dropbear-version",
+        "version": "2025.89",
+        "offset": 2,
+        "match": "2025.89\\x00Dropbear v%s"
+      }
+    ]
+  },
+  {
+    "name": "example_047",
+    "about": "пример сигнатуры expat-version",
+    "input_hex": "00ff65787061745f322e322e3130fe00",
+    "signatures": [
+      {
+        "id": "expat-version",
+        "component": "expat",
+        "confidence": "high",
+        "anchor": "expat_",
+        "pattern": "expat_([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "expat-version",
+        "version": "2.2.10",
+        "offset": 2,
+        "match": "expat_2.2.10"
+      }
+    ]
+  },
+  {
+    "name": "example_048",
+    "about": "пример сигнатуры expat-version",
+    "input_hex": "00ff65787061745f322e382e34fe00",
+    "signatures": [
+      {
+        "id": "expat-version",
+        "component": "expat",
+        "confidence": "high",
+        "anchor": "expat_",
+        "pattern": "expat_([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "expat-version",
+        "version": "2.8.4",
+        "offset": 2,
+        "match": "expat_2.8.4"
+      }
+    ]
+  },
+  {
+    "name": "example_049",
+    "about": "пример сигнатуры glibc-banner",
+    "input_hex": "00ff474e552043204c696272617279202844656269616e20474c49424320322e33312d31332b64656231317531312920737461626c652072656c656173652076657273696f6e20322e33312efe00",
+    "signatures": [
+      {
+        "id": "glibc-banner",
+        "component": "glibc",
+        "confidence": "high",
+        "anchor": "GNU C Library ",
+        "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "glibc-banner",
+        "version": "2.31",
+        "offset": 2,
+        "match": "GNU C Library (Debian GLIBC 2.31-13+deb11u11) stable release version 2.31."
+      }
+    ]
+  },
+  {
+    "name": "example_050",
+    "about": "пример сигнатуры glibc-banner",
+    "input_hex": "00ff474e552043204c696272617279202844656269616e20474c49424320322e33362d392b64656231327531342920737461626c652072656c656173652076657273696f6e20322e33362efe00",
+    "signatures": [
+      {
+        "id": "glibc-banner",
+        "component": "glibc",
+        "confidence": "high",
+        "anchor": "GNU C Library ",
+        "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "glibc-banner",
+        "version": "2.36",
+        "offset": 2,
+        "match": "GNU C Library (Debian GLIBC 2.36-9+deb12u14) stable release version 2.36."
+      }
+    ]
+  },
+  {
+    "name": "example_051",
+    "about": "пример сигнатуры glibc-banner",
+    "input_hex": "00ff474e552043204c696272617279202844656269616e20474c49424320322e34312d31322b646562313375342920737461626c652072656c656173652076657273696f6e20322e34312efe00",
+    "signatures": [
+      {
+        "id": "glibc-banner",
+        "component": "glibc",
+        "confidence": "high",
+        "anchor": "GNU C Library ",
+        "pattern": "GNU C Library [ -~]{0,100}release version ([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)[.,]"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "glibc-banner",
+        "version": "2.41",
+        "offset": 2,
+        "match": "GNU C Library (Debian GLIBC 2.41-12+deb13u4) stable release version 2.41."
+      }
+    ]
+  },
+  {
+    "name": "example_052",
+    "about": "пример сигнатуры gnutls-debug-log",
+    "input_hex": "00ff456e61626c656420476e75544c5320332e372e31206c6f6767696e672e2e2efe00",
+    "signatures": [
+      {
+        "id": "gnutls-debug-log",
+        "component": "gnutls",
+        "confidence": "high",
+        "anchor": "Enabled GnuTLS ",
+        "pattern": "Enabled GnuTLS ([0-9]+\\.[0-9]+\\.[0-9]+) logging\\.\\.\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "gnutls-debug-log",
+        "version": "3.7.1",
+        "offset": 2,
+        "match": "Enabled GnuTLS 3.7.1 logging..."
+      }
+    ]
+  },
+  {
+    "name": "example_053",
+    "about": "пример сигнатуры gnutls-debug-log",
+    "input_hex": "00ff456e61626c656420476e75544c5320332e382e33206c6f6767696e672e2e2efe00",
+    "signatures": [
+      {
+        "id": "gnutls-debug-log",
+        "component": "gnutls",
+        "confidence": "high",
+        "anchor": "Enabled GnuTLS ",
+        "pattern": "Enabled GnuTLS ([0-9]+\\.[0-9]+\\.[0-9]+) logging\\.\\.\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "gnutls-debug-log",
+        "version": "3.8.3",
+        "offset": 2,
+        "match": "Enabled GnuTLS 3.8.3 logging..."
+      }
+    ]
+  },
+  {
+    "name": "example_054",
+    "about": "пример сигнатуры gnutls-debug-log",
+    "input_hex": "00ff456e61626c656420476e75544c5320332e382e35206c6f6767696e672e2e2efe00",
+    "signatures": [
+      {
+        "id": "gnutls-debug-log",
+        "component": "gnutls",
+        "confidence": "high",
+        "anchor": "Enabled GnuTLS ",
+        "pattern": "Enabled GnuTLS ([0-9]+\\.[0-9]+\\.[0-9]+) logging\\.\\.\\."
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "gnutls-debug-log",
+        "version": "3.8.5",
+        "offset": 2,
+        "match": "Enabled GnuTLS 3.8.5 logging..."
+      }
+    ]
+  },
+  {
+    "name": "example_055",
+    "about": "пример сигнатуры hostapd-version",
+    "input_hex": "00ff00322e313000686f737461706420762573fe00",
+    "signatures": [
+      {
+        "id": "hostapd-version",
+        "component": "hostapd",
+        "confidence": "medium",
+        "anchor": "hostapd v%s",
+        "pattern": "\\x00([0-9]+\\.[0-9]+(?:-devel)?)\\x00+hostapd v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "hostapd-version",
+        "version": "2.10",
+        "offset": 2,
+        "match": "\\x002.10\\x00hostapd v%s"
+      }
+    ]
+  },
+  {
+    "name": "example_056",
+    "about": "пример сигнатуры hostapd-version",
+    "input_hex": "00ff00322e31322d646576656c00686f737461706420762573fe00",
+    "signatures": [
+      {
+        "id": "hostapd-version",
+        "component": "hostapd",
+        "confidence": "medium",
+        "anchor": "hostapd v%s",
+        "pattern": "\\x00([0-9]+\\.[0-9]+(?:-devel)?)\\x00+hostapd v%s"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "hostapd-version",
+        "version": "2.12-devel",
+        "offset": 2,
+        "match": "\\x002.12-devel\\x00hostapd v%s"
+      }
+    ]
+  },
+  {
+    "name": "example_057",
+    "about": "пример сигнатуры libevent-version",
+    "input_hex": "00ff00322e312e31322d737461626c6500fe00",
+    "signatures": [
+      {
+        "id": "libevent-version",
+        "component": "libevent",
+        "confidence": "medium",
+        "anchor": "-stable\\x00",
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)-stable\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libevent-version",
+        "version": "2.1.12",
+        "offset": 2,
+        "match": "\\x002.1.12-stable\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_058",
+    "about": "пример сигнатуры libjpeg-turbo-version",
+    "input_hex": "00ff6c69626a7065672d747572626f2076657273696f6e20322e302e3620286275696c6420323032333035313129fe00",
+    "signatures": [
+      {
+        "id": "libjpeg-turbo-version",
+        "component": "libjpeg-turbo",
+        "confidence": "high",
+        "anchor": "libjpeg-turbo version ",
+        "pattern": "libjpeg-turbo version ([0-9]+\\.[0-9]+\\.[0-9]+) \\(build [0-9]{8}\\)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libjpeg-turbo-version",
+        "version": "2.0.6",
+        "offset": 2,
+        "match": "libjpeg-turbo version 2.0.6 (build 20230511)"
+      }
+    ]
+  },
+  {
+    "name": "example_059",
+    "about": "пример сигнатуры libjpeg-turbo-version",
+    "input_hex": "00ff6c69626a7065672d747572626f2076657273696f6e20332e302e3320286275696c6420323032363130323929fe00",
+    "signatures": [
+      {
+        "id": "libjpeg-turbo-version",
+        "component": "libjpeg-turbo",
+        "confidence": "high",
+        "anchor": "libjpeg-turbo version ",
+        "pattern": "libjpeg-turbo version ([0-9]+\\.[0-9]+\\.[0-9]+) \\(build [0-9]{8}\\)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libjpeg-turbo-version",
+        "version": "3.0.3",
+        "offset": 2,
+        "match": "libjpeg-turbo version 3.0.3 (build 20261029)"
+      }
+    ]
+  },
+  {
+    "name": "example_060",
+    "about": "пример сигнатуры libpcap-version",
+    "input_hex": "00ff6c6962706361702076657273696f6e20312e392e312028fe00",
+    "signatures": [
+      {
+        "id": "libpcap-version",
+        "component": "libpcap",
+        "confidence": "high",
+        "anchor": "libpcap version ",
+        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpcap-version",
+        "version": "1.9.1",
+        "offset": 2,
+        "match": "libpcap version 1.9.1 ("
+      }
+    ]
+  },
+  {
+    "name": "example_061",
+    "about": "пример сигнатуры libpcap-version",
+    "input_hex": "00ff6c6962706361702076657273696f6e20312e31302e312028fe00",
+    "signatures": [
+      {
+        "id": "libpcap-version",
+        "component": "libpcap",
+        "confidence": "high",
+        "anchor": "libpcap version ",
+        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpcap-version",
+        "version": "1.10.1",
+        "offset": 2,
+        "match": "libpcap version 1.10.1 ("
+      }
+    ]
+  },
+  {
+    "name": "example_062",
+    "about": "пример сигнатуры libpcap-version",
+    "input_hex": "00ff6c6962706361702076657273696f6e20312e31302e342028fe00",
+    "signatures": [
+      {
+        "id": "libpcap-version",
+        "component": "libpcap",
+        "confidence": "high",
+        "anchor": "libpcap version ",
+        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpcap-version",
+        "version": "1.10.4",
+        "offset": 2,
+        "match": "libpcap version 1.10.4 ("
+      }
+    ]
+  },
+  {
+    "name": "example_063",
+    "about": "пример сигнатуры libpcap-version",
+    "input_hex": "00ff6c6962706361702076657273696f6e20312e31302e352028fe00",
+    "signatures": [
+      {
+        "id": "libpcap-version",
+        "component": "libpcap",
+        "confidence": "high",
+        "anchor": "libpcap version ",
+        "pattern": "libpcap version ([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpcap-version",
+        "version": "1.10.5",
+        "offset": 2,
+        "match": "libpcap version 1.10.5 ("
+      }
+    ]
+  },
+  {
+    "name": "example_064",
+    "about": "пример сигнатуры libpng-version",
+    "input_hex": "00ff6c6962706e672076657273696f6e20312e362e3337fe00",
+    "signatures": [
+      {
+        "id": "libpng-version",
+        "component": "libpng",
+        "confidence": "high",
+        "anchor": "libpng version ",
+        "pattern": "libpng version ([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpng-version",
+        "version": "1.6.37",
+        "offset": 2,
+        "match": "libpng version 1.6.37"
+      }
+    ]
+  },
+  {
+    "name": "example_065",
+    "about": "пример сигнатуры libpng-version",
+    "input_hex": "00ff6c6962706e672076657273696f6e20312e362e3434fe00",
+    "signatures": [
+      {
+        "id": "libpng-version",
+        "component": "libpng",
+        "confidence": "high",
+        "anchor": "libpng version ",
+        "pattern": "libpng version ([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libpng-version",
+        "version": "1.6.44",
+        "offset": 2,
+        "match": "libpng version 1.6.44"
+      }
+    ]
+  },
+  {
+    "name": "example_066",
+    "about": "пример сигнатуры libxml2-source-path",
+    "input_hex": "00ff6c6962786d6c322d322e31342e352ffe00",
+    "signatures": [
+      {
+        "id": "libxml2-source-path",
+        "component": "libxml2",
+        "confidence": "medium",
+        "anchor": "libxml2-",
+        "pattern": "libxml2-([0-9]+\\.[0-9]+\\.[0-9]+)/"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "libxml2-source-path",
+        "version": "2.14.5",
+        "offset": 2,
+        "match": "libxml2-2.14.5/"
+      }
+    ]
+  },
+  {
+    "name": "example_067",
+    "about": "пример сигнатуры lighttpd-version",
+    "input_hex": "00ff6c696768747470642f312e342e3730fe00",
+    "signatures": [
+      {
+        "id": "lighttpd-version",
+        "component": "lighttpd",
+        "confidence": "high",
+        "anchor": "lighttpd/",
+        "pattern": "lighttpd/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "lighttpd-version",
+        "version": "1.4.70",
+        "offset": 2,
+        "match": "lighttpd/1.4.70"
+      }
+    ]
+  },
+  {
+    "name": "example_068",
+    "about": "пример сигнатуры lighttpd-version",
+    "input_hex": "00ff6c696768747470642f312e342e3835fe00",
+    "signatures": [
+      {
+        "id": "lighttpd-version",
+        "component": "lighttpd",
+        "confidence": "high",
+        "anchor": "lighttpd/",
+        "pattern": "lighttpd/([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "lighttpd-version",
+        "version": "1.4.85",
+        "offset": 2,
+        "match": "lighttpd/1.4.85"
+      }
+    ]
+  },
+  {
+    "name": "example_069",
+    "about": "пример сигнатуры lua-ident",
+    "input_hex": "00ff244c75613a204c756120352e312e3520436f707972696768742028432920313939342d32303132204c75612e6f7267fe00",
+    "signatures": [
+      {
+        "id": "lua-ident",
+        "component": "lua",
+        "confidence": "high",
+        "anchor": "$Lua",
+        "pattern": "\\$Lua(?:Version)?: Lua ([0-9]+\\.[0-9]+\\.[0-9]+) +Copyright \\(C\\) 1994-[0-9]{4} Lua\\.org"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "lua-ident",
+        "version": "5.1.5",
+        "offset": 2,
+        "match": "$Lua: Lua 5.1.5 Copyright (C) 1994-2012 Lua.org"
+      }
+    ]
+  },
+  {
+    "name": "example_070",
+    "about": "пример сигнатуры lua-ident",
+    "input_hex": "00ff244c756156657273696f6e3a204c756120352e332e352020436f707972696768742028432920313939342d32303138204c75612e6f7267fe00",
+    "signatures": [
+      {
+        "id": "lua-ident",
+        "component": "lua",
+        "confidence": "high",
+        "anchor": "$Lua",
+        "pattern": "\\$Lua(?:Version)?: Lua ([0-9]+\\.[0-9]+\\.[0-9]+) +Copyright \\(C\\) 1994-[0-9]{4} Lua\\.org"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "lua-ident",
+        "version": "5.3.5",
+        "offset": 2,
+        "match": "$LuaVersion: Lua 5.3.5  Copyright (C) 1994-2018 Lua.org"
+      }
+    ]
+  },
+  {
+    "name": "example_071",
+    "about": "пример сигнатуры miniupnpd-server",
+    "input_hex": "00ff55506e502f312e31204d696e6955506e50642f322e322e31fe00",
+    "signatures": [
+      {
+        "id": "miniupnpd-server",
+        "component": "miniupnpd",
+        "confidence": "high",
+        "anchor": "UPnP/1.",
+        "pattern": "UPnP/1\\.[01] MiniUPnPd/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "miniupnpd-server",
+        "version": "2.2.1",
+        "offset": 2,
+        "match": "UPnP/1.1 MiniUPnPd/2.2.1"
+      }
+    ]
+  },
+  {
+    "name": "example_072",
+    "about": "пример сигнатуры miniupnpd-server",
+    "input_hex": "00ff55506e502f312e31204d696e6955506e50642f322e332e33fe00",
+    "signatures": [
+      {
+        "id": "miniupnpd-server",
+        "component": "miniupnpd",
+        "confidence": "high",
+        "anchor": "UPnP/1.",
+        "pattern": "UPnP/1\\.[01] MiniUPnPd/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "miniupnpd-server",
+        "version": "2.3.3",
+        "offset": 2,
+        "match": "UPnP/1.1 MiniUPnPd/2.3.3"
+      }
+    ]
+  },
+  {
+    "name": "example_073",
+    "about": "пример сигнатуры miniupnpd-server",
+    "input_hex": "00ff55506e502f312e31204d696e6955506e50642f322e332e39fe00",
+    "signatures": [
+      {
+        "id": "miniupnpd-server",
+        "component": "miniupnpd",
+        "confidence": "high",
+        "anchor": "UPnP/1.",
+        "pattern": "UPnP/1\\.[01] MiniUPnPd/([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "miniupnpd-server",
+        "version": "2.3.9",
+        "offset": 2,
+        "match": "UPnP/1.1 MiniUPnPd/2.3.9"
+      }
+    ]
+  },
+  {
+    "name": "example_074",
+    "about": "пример сигнатуры ncurses-version",
+    "input_hex": "00ff6e63757273657320362e322e323032303032313200fe00",
+    "signatures": [
+      {
+        "id": "ncurses-version",
+        "component": "ncurses",
+        "confidence": "high",
+        "anchor": "ncurses ",
+        "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "ncurses-version",
+        "version": "6.2",
+        "offset": 2,
+        "match": "ncurses 6.2.20200212\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_075",
+    "about": "пример сигнатуры ncurses-version",
+    "input_hex": "00ff6e63757273657320362e332e323032313130323100fe00",
+    "signatures": [
+      {
+        "id": "ncurses-version",
+        "component": "ncurses",
+        "confidence": "high",
+        "anchor": "ncurses ",
+        "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "ncurses-version",
+        "version": "6.3",
+        "offset": 2,
+        "match": "ncurses 6.3.20211021\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_076",
+    "about": "пример сигнатуры ncurses-version",
+    "input_hex": "00ff6e63757273657320362e342e323032323132333100fe00",
+    "signatures": [
+      {
+        "id": "ncurses-version",
+        "component": "ncurses",
+        "confidence": "high",
+        "anchor": "ncurses ",
+        "pattern": "ncurses ([0-9]+\\.[0-9]+)\\.[0-9]{8}\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "ncurses-version",
+        "version": "6.4",
+        "offset": 2,
+        "match": "ncurses 6.4.20221231\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_077",
+    "about": "пример сигнатуры nginx-version",
+    "input_hex": "00ff6e67696e782f312e31392e362028fe00",
+    "signatures": [
+      {
+        "id": "nginx-version",
+        "component": "nginx",
+        "confidence": "high",
+        "anchor": "nginx/",
+        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "nginx-version",
+        "version": "1.19.6",
+        "offset": 2,
+        "match": "nginx/1.19.6 ("
+      }
+    ]
+  },
+  {
+    "name": "example_078",
+    "about": "пример сигнатуры nginx-version",
+    "input_hex": "00ff6e67696e782f312e32312e332028fe00",
+    "signatures": [
+      {
+        "id": "nginx-version",
+        "component": "nginx",
+        "confidence": "high",
+        "anchor": "nginx/",
+        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "nginx-version",
+        "version": "1.21.3",
+        "offset": 2,
+        "match": "nginx/1.21.3 ("
+      }
+    ]
+  },
+  {
+    "name": "example_079",
+    "about": "пример сигнатуры nginx-version",
+    "input_hex": "00ff6e67696e782f312e32352e302028fe00",
+    "signatures": [
+      {
+        "id": "nginx-version",
+        "component": "nginx",
+        "confidence": "high",
+        "anchor": "nginx/",
+        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "nginx-version",
+        "version": "1.25.0",
+        "offset": 2,
+        "match": "nginx/1.25.0 ("
+      }
+    ]
+  },
+  {
+    "name": "example_080",
+    "about": "пример сигнатуры nginx-version",
+    "input_hex": "00ff6e67696e782f312e32362e332028fe00",
+    "signatures": [
+      {
+        "id": "nginx-version",
+        "component": "nginx",
+        "confidence": "high",
+        "anchor": "nginx/",
+        "pattern": "nginx/([0-9]+\\.[0-9]+\\.[0-9]+)(?: \\(|\\x00|\\x0d\\x0a)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "nginx-version",
+        "version": "1.26.3",
+        "offset": 2,
+        "match": "nginx/1.26.3 ("
+      }
+    ]
+  },
+  {
+    "name": "example_081",
+    "about": "пример сигнатуры openssh-version",
+    "input_hex": "00ff4f70656e5353485f382e347031fe00",
+    "signatures": [
+      {
+        "id": "openssh-version",
+        "component": "openssh",
+        "confidence": "high",
+        "anchor": "OpenSSH_",
+        "pattern": "OpenSSH_([0-9]+\\.[0-9]+p[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openssh-version",
+        "version": "8.4p1",
+        "offset": 2,
+        "match": "OpenSSH_8.4p1"
+      }
+    ]
+  },
+  {
+    "name": "example_082",
+    "about": "пример сигнатуры openssh-version",
+    "input_hex": "00ff4f70656e5353485f392e397032fe00",
+    "signatures": [
+      {
+        "id": "openssh-version",
+        "component": "openssh",
+        "confidence": "high",
+        "anchor": "OpenSSH_",
+        "pattern": "OpenSSH_([0-9]+\\.[0-9]+p[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openssh-version",
+        "version": "9.9p2",
+        "offset": 2,
+        "match": "OpenSSH_9.9p2"
+      }
+    ]
+  },
+  {
+    "name": "example_083",
+    "about": "пример сигнатуры openssl-version",
+    "input_hex": "00ff4f70656e53534c20312e312e3174202037204665622032303233fe00",
+    "signatures": [
+      {
+        "id": "openssl-version",
+        "component": "openssl",
+        "confidence": "high",
+        "anchor": "OpenSSL ",
+        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+[a-z]?) +[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openssl-version",
+        "version": "1.1.1t",
+        "offset": 2,
+        "match": "OpenSSL 1.1.1t  7 Feb 2023"
+      }
+    ]
+  },
+  {
+    "name": "example_084",
+    "about": "пример сигнатуры openssl-version",
+    "input_hex": "00ff4f70656e53534c20332e302e3232203235204175672032303236fe00",
+    "signatures": [
+      {
+        "id": "openssl-version",
+        "component": "openssl",
+        "confidence": "high",
+        "anchor": "OpenSSL ",
+        "pattern": "OpenSSL ([0-9]+\\.[0-9]+\\.[0-9]+[a-z]?) +[0-9]{1,2} [A-Z][a-z]{2} [0-9]{4}"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openssl-version",
+        "version": "3.0.22",
+        "offset": 2,
+        "match": "OpenSSL 3.0.22 25 Aug 2026"
+      }
+    ]
+  },
+  {
+    "name": "example_085",
+    "about": "пример сигнатуры openvpn-title",
+    "input_hex": "00ff4f70656e56504e20322e352e3320616172636836342d6f70656e7772742d6c696e75782d676e75205bfe00",
+    "signatures": [
+      {
+        "id": "openvpn-title",
+        "component": "openvpn",
+        "confidence": "high",
+        "anchor": "OpenVPN ",
+        "pattern": "OpenVPN ([0-9]+\\.[0-9]+\\.[0-9]+) [a-z0-9_]+(?:-[a-z0-9_.]+){1,3} \\["
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openvpn-title",
+        "version": "2.5.3",
+        "offset": 2,
+        "match": "OpenVPN 2.5.3 aarch64-openwrt-linux-gnu ["
+      }
+    ]
+  },
+  {
+    "name": "example_086",
+    "about": "пример сигнатуры openvpn-title",
+    "input_hex": "00ff4f70656e56504e20322e352e3820616172636836342d6f70656e7772742d6c696e75782d676e75205bfe00",
+    "signatures": [
+      {
+        "id": "openvpn-title",
+        "component": "openvpn",
+        "confidence": "high",
+        "anchor": "OpenVPN ",
+        "pattern": "OpenVPN ([0-9]+\\.[0-9]+\\.[0-9]+) [a-z0-9_]+(?:-[a-z0-9_.]+){1,3} \\["
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openvpn-title",
+        "version": "2.5.8",
+        "offset": 2,
+        "match": "OpenVPN 2.5.8 aarch64-openwrt-linux-gnu ["
+      }
+    ]
+  },
+  {
+    "name": "example_087",
+    "about": "пример сигнатуры openvpn-title",
+    "input_hex": "00ff4f70656e56504e20322e362e323320616172636836342d6f70656e7772742d6c696e75782d676e75205bfe00",
+    "signatures": [
+      {
+        "id": "openvpn-title",
+        "component": "openvpn",
+        "confidence": "high",
+        "anchor": "OpenVPN ",
+        "pattern": "OpenVPN ([0-9]+\\.[0-9]+\\.[0-9]+) [a-z0-9_]+(?:-[a-z0-9_.]+){1,3} \\["
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "openvpn-title",
+        "version": "2.6.23",
+        "offset": 2,
+        "match": "OpenVPN 2.6.23 aarch64-openwrt-linux-gnu ["
+      }
+    ]
+  },
+  {
+    "name": "example_088",
+    "about": "пример сигнатуры samba-server-string",
+    "input_hex": "00ff00342e31342e31320053616d626120257300fe00",
+    "signatures": [
+      {
+        "id": "samba-server-string",
+        "component": "samba",
+        "confidence": "medium",
+        "anchor": "Samba %s",
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)\\x00+Samba %s\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "samba-server-string",
+        "version": "4.14.12",
+        "offset": 2,
+        "match": "\\x004.14.12\\x00Samba %s\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_089",
+    "about": "пример сигнатуры samba-server-string",
+    "input_hex": "00ff00342e31382e380053616d626120257300fe00",
+    "signatures": [
+      {
+        "id": "samba-server-string",
+        "component": "samba",
+        "confidence": "medium",
+        "anchor": "Samba %s",
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)\\x00+Samba %s\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "samba-server-string",
+        "version": "4.18.8",
+        "offset": 2,
+        "match": "\\x004.18.8\\x00Samba %s\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_090",
+    "about": "пример сигнатуры samba-server-string",
+    "input_hex": "00ff00342e31382e31310053616d626120257300fe00",
+    "signatures": [
+      {
+        "id": "samba-server-string",
+        "component": "samba",
+        "confidence": "medium",
+        "anchor": "Samba %s",
+        "pattern": "\\x00([0-9]+\\.[0-9]+\\.[0-9]+)\\x00+Samba %s\\x00"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "samba-server-string",
+        "version": "4.18.11",
+        "offset": 2,
+        "match": "\\x004.18.11\\x00Samba %s\\x00"
+      }
+    ]
+  },
+  {
+    "name": "example_091",
+    "about": "пример сигнатуры strongswan-charon",
+    "input_hex": "00ff6461656d6f6e20287374726f6e675377616e20352e392e322c20fe00",
+    "signatures": [
+      {
+        "id": "strongswan-charon",
+        "component": "strongswan",
+        "confidence": "high",
+        "anchor": "daemon (strongSwan ",
+        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), "
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "strongswan-charon",
+        "version": "5.9.2",
+        "offset": 2,
+        "match": "daemon (strongSwan 5.9.2, "
+      }
+    ]
+  },
+  {
+    "name": "example_092",
+    "about": "пример сигнатуры strongswan-charon",
+    "input_hex": "00ff6461656d6f6e20287374726f6e675377616e20352e392e352c20fe00",
+    "signatures": [
+      {
+        "id": "strongswan-charon",
+        "component": "strongswan",
+        "confidence": "high",
+        "anchor": "daemon (strongSwan ",
+        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), "
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "strongswan-charon",
+        "version": "5.9.5",
+        "offset": 2,
+        "match": "daemon (strongSwan 5.9.5, "
+      }
+    ]
+  },
+  {
+    "name": "example_093",
+    "about": "пример сигнатуры strongswan-charon",
+    "input_hex": "00ff6461656d6f6e20287374726f6e675377616e20352e392e31312c20fe00",
+    "signatures": [
+      {
+        "id": "strongswan-charon",
+        "component": "strongswan",
+        "confidence": "high",
+        "anchor": "daemon (strongSwan ",
+        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), "
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "strongswan-charon",
+        "version": "5.9.11",
+        "offset": 2,
+        "match": "daemon (strongSwan 5.9.11, "
+      }
+    ]
+  },
+  {
+    "name": "example_094",
+    "about": "пример сигнатуры strongswan-charon",
+    "input_hex": "00ff6461656d6f6e20287374726f6e675377616e20352e392e31342c20fe00",
+    "signatures": [
+      {
+        "id": "strongswan-charon",
+        "component": "strongswan",
+        "confidence": "high",
+        "anchor": "daemon (strongSwan ",
+        "pattern": "daemon \\(strongSwan ([0-9]+\\.[0-9]+\\.[0-9]+), "
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "strongswan-charon",
+        "version": "5.9.14",
+        "offset": 2,
+        "match": "daemon (strongSwan 5.9.14, "
+      }
+    ]
+  },
+  {
+    "name": "example_095",
+    "about": "пример сигнатуры wolfssl-version",
+    "input_hex": "00ff776f6c6653534c20352e352e33fe00",
+    "signatures": [
+      {
+        "id": "wolfssl-version",
+        "component": "wolfssl",
+        "confidence": "high",
+        "anchor": "wolfSSL ",
+        "pattern": "wolfSSL ([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "wolfssl-version",
+        "version": "5.5.3",
+        "offset": 2,
+        "match": "wolfSSL 5.5.3"
+      }
+    ]
+  },
+  {
+    "name": "example_096",
+    "about": "пример сигнатуры wolfssl-version",
+    "input_hex": "00ff776f6c6653534c20352e392e34fe00",
+    "signatures": [
+      {
+        "id": "wolfssl-version",
+        "component": "wolfssl",
+        "confidence": "high",
+        "anchor": "wolfSSL ",
+        "pattern": "wolfSSL ([0-9]+\\.[0-9]+\\.[0-9]+)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "wolfssl-version",
+        "version": "5.9.4",
+        "offset": 2,
+        "match": "wolfSSL 5.9.4"
+      }
+    ]
+  },
+  {
+    "name": "example_097",
+    "about": "пример сигнатуры wpa_supplicant-version",
+    "input_hex": "00ff7770615f737570706c6963616e742076322e31302d646576656cfe00",
+    "signatures": [
+      {
+        "id": "wpa_supplicant-version",
+        "component": "wpa_supplicant",
+        "confidence": "medium",
+        "anchor": "wpa_supplicant v",
+        "pattern": "wpa_supplicant v([0-9]+\\.[0-9]+(?:-devel)?)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "wpa_supplicant-version",
+        "version": "2.10-devel",
+        "offset": 2,
+        "match": "wpa_supplicant v2.10-devel"
+      }
+    ]
+  },
+  {
+    "name": "example_098",
+    "about": "пример сигнатуры wpa_supplicant-version",
+    "input_hex": "00ff7770615f737570706c6963616e742076322e31322d646576656cfe00",
+    "signatures": [
+      {
+        "id": "wpa_supplicant-version",
+        "component": "wpa_supplicant",
+        "confidence": "medium",
+        "anchor": "wpa_supplicant v",
+        "pattern": "wpa_supplicant v([0-9]+\\.[0-9]+(?:-devel)?)"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "wpa_supplicant-version",
+        "version": "2.12-devel",
+        "offset": 2,
+        "match": "wpa_supplicant v2.12-devel"
+      }
+    ]
+  },
+  {
+    "name": "example_099",
+    "about": "пример сигнатуры zlib-inflate",
+    "input_hex": "00ff20696e666c61746520312e322e313120436f7079726967687420313939352d32303137204d61726b2041646c6572fe00",
+    "signatures": [
+      {
+        "id": "zlib-inflate",
+        "component": "zlib",
+        "confidence": "high",
+        "anchor": " inflate ",
+        "pattern": " inflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Mark Adler"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "zlib-inflate",
+        "version": "1.2.11",
+        "offset": 2,
+        "match": " inflate 1.2.11 Copyright 1995-2017 Mark Adler"
+      }
+    ]
+  },
+  {
+    "name": "example_100",
+    "about": "пример сигнатуры zlib-inflate",
+    "input_hex": "00ff20696e666c61746520312e332e3120436f7079726967687420313939352d32303234204d61726b2041646c6572fe00",
+    "signatures": [
+      {
+        "id": "zlib-inflate",
+        "component": "zlib",
+        "confidence": "high",
+        "anchor": " inflate ",
+        "pattern": " inflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Mark Adler"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "zlib-inflate",
+        "version": "1.3.1",
+        "offset": 2,
+        "match": " inflate 1.3.1 Copyright 1995-2024 Mark Adler"
+      }
+    ]
+  },
+  {
+    "name": "example_101",
+    "about": "пример сигнатуры zlib-deflate",
+    "input_hex": "00ff206465666c61746520312e322e313120436f7079726967687420313939352d32303137204a65616e2d6c6f7570204761696c6c79fe00",
+    "signatures": [
+      {
+        "id": "zlib-deflate",
+        "component": "zlib",
+        "confidence": "high",
+        "anchor": " deflate ",
+        "pattern": " deflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Jean-loup Gailly"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "zlib-deflate",
+        "version": "1.2.11",
+        "offset": 2,
+        "match": " deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly"
+      }
+    ]
+  },
+  {
+    "name": "example_102",
+    "about": "пример сигнатуры zlib-deflate",
+    "input_hex": "00ff206465666c61746520312e332e3120436f7079726967687420313939352d32303234204a65616e2d6c6f7570204761696c6c79fe00",
+    "signatures": [
+      {
+        "id": "zlib-deflate",
+        "component": "zlib",
+        "confidence": "high",
+        "anchor": " deflate ",
+        "pattern": " deflate ([0-9]+\\.[0-9]+(?:\\.[0-9]+){0,2}) Copyright 1995-[0-9]{4} Jean-loup Gailly"
+      }
+    ],
+    "hits": [
+      {
+        "signature_id": "zlib-deflate",
+        "version": "1.3.1",
+        "offset": 2,
+        "match": " deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly"
       }
     ]
   }

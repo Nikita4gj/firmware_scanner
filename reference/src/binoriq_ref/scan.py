@@ -58,8 +58,8 @@ def scan(
 ) -> ScanResult:
     """Проблема с корнем, как и у list_files, летит наружу OSError (код 2).
 
-    signatures — сигнатуры L2, l3_signatures — L3; без них берутся из signatures/
-    (signatures.load и symbols.load).
+    signatures — сигнатуры L2, l3_signatures — L3; без них берутся из signatures/l2.json
+    и signatures/l3.json (signatures.load и symbols.load).
     """
     if signatures is None:
         signatures = l2.load()
