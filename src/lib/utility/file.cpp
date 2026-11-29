@@ -12,6 +12,7 @@
 #include <utility>
 #include <cerrno>
 #include <limits>
+#include <tuple>
 
 namespace {
     namespace fs = std::filesystem;
@@ -137,5 +138,32 @@ namespace binoriq::utility {
         }
 
         return pos + static_cast<off_t>(read_bytes);
+    }
+
+    std::optional<FileBuffer> read_regular_file(const fs::path& path_to_file, std::size_t max_size, std::error_code& ec)
+    {
+        ec.clear();
+
+        const auto file = open_regular_file(path_to_file, ec);
+
+        //* ec как у open_regular_file: чистый у не обычного файла, иначе ошибка
+        if(!file.has_value())
+            return std::nullopt;
+
+        //* Предел проверяется до выделения памяти
+        if(file->size > max_size)
+        {
+            ec = FileErrors::file_too_large;
+            return std::nullopt;
+        }
+
+        FileBuffer file_buffer(file->size);
+
+        std::ignore = read_from_file(file->fd, file_buffer, 0, file_buffer.size(), ec);
+
+        if(ec)
+            return std::nullopt;
+
+        return file_buffer;
     }
 }

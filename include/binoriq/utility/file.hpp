@@ -46,4 +46,12 @@ namespace binoriq::utility {
     //* buffer_too_small, если pos + nbytes не помещается в file_buffer; file_too_short, если файл
     //* кончился раньше; errno от pread в generic_category
     [[nodiscard]] off_t read_from_file(const Fd& fd, FileBuffer& file_buffer, off_t pos, std::size_t nbytes, std::error_code& ec);
+
+    //* Читает обычный файл целиком: open_regular_file, проверка размера, read_from_file.
+    //* Объект: буфер с содержимым, у пустого файла пустой.
+    //* nullopt и чистый ec: не обычный файл (канал, сокет, устройство).
+    //* nullopt и ошибка в ec: всё, что дают open_regular_file и read_from_file;
+    //* file_too_large, если файл больше max_size — проверяется до выделения памяти
+    [[nodiscard]] std::optional<FileBuffer> read_regular_file(const std::filesystem::path& path_to_file,
+                                                              std::size_t max_size, std::error_code& ec);
 }
