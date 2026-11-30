@@ -204,6 +204,8 @@ namespace {
             const auto [first_unique, last_unique] = std::ranges::unique(component.evidence);
             component.evidence.erase(first_unique, last_unique);
 
+            //* Порядок доказательств задаёт правило 2 — по слою, поэтому front —
+            //* наименьший слой (L1, затем L2, затем L3), а не тот, где нашли первым
             assert(!component.evidence.empty());
             component.layer = component.evidence.front().layer;
 
