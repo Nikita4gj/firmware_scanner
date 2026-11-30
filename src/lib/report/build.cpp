@@ -1,3 +1,4 @@
+#include <binoriq/layers/l2/VersionRecord.hpp>
 #include <binoriq/utility/append_move.hpp>
 #include <binoriq/report/ReportErrors.hpp>
 #include <binoriq/layers/Observation.hpp>
@@ -108,6 +109,22 @@ namespace {
         };
     }
 
+    [[nodiscard]] report::Evidence l2_evidence(const layers::Observation& observation, const fs::path& root)
+    {
+        assert(observation.layer == layers::Layer::l2);
+        //* observation.layer гарантирован диспетчеризацией variant
+        const auto& version_record = std::get<layers::l2::VersionRecord>(observation.payload);
+
+        return report::Evidence{
+            .layer        = observation.layer,
+            .kind         = report::MatchKind::version_string,
+            .path         = output_path(observation.path, root),
+            .offset       = observation.offset,
+            .match        = report::escape_truncated(version_record.match),
+            .signature_id = version_record.signature_id
+        };
+    }
+
     [[nodiscard]] bool compare_evidence(const report::Evidence& first, const report::Evidence& second) noexcept
     {
         auto evidence_to_tuple = [](const report::Evidence& evidence)
@@ -126,6 +143,21 @@ namespace {
         return evidence_to_tuple(first) < evidence_to_tuple(second);
     }
 
+    //* Компонент в карту по id. Нового id ещё нет — вставляется. Есть — к нему
+    //* дописываются доказательства, уверенность становится наибольшей (правило 9.6):
+    //* порядок слоёв в наблюдениях не задан, L1 может прийти и после L2
+    void merge_component(std::map<std::string, report::Component>& components_map, report::Component component)
+    {
+        //* try_emplace при существующем ключе component не трогает, читать его дальше можно
+        auto [it, inserted] = components_map.try_emplace(component.id(), std::move(component));
+
+        if(!inserted)
+        {
+            it->second.confidence = std::max(it->second.confidence, component.confidence);
+            utility::append_move(it->second.evidence, std::move(component.evidence));
+        }
+    }
+
     [[nodiscard]] std::vector<report::Component> components_of(const layers::Observations& observations,
                                                                const fs::path& root)
     {
@@ -136,7 +168,7 @@ namespace {
             std::visit(utility::Overloaded{
                 [&](const layers::l1::PackageRecord& package)
                 {
-                    report::Component component{
+                    merge_component(components_map, report::Component{
                         .name       = report::escape(package.name),
                         .version    = version_of(package.version),
                         .layer      = observation.layer,
@@ -144,11 +176,19 @@ namespace {
                         .evidence   = {
                             l1_evidence(observation, root)
                         }
-                    };
-
-                    auto [it, inserted] = components_map.try_emplace(component.id(), std::move(component));
-                    if(!inserted)
-                        utility::append_move(it->second.evidence, std::move(component.evidence));
+                    });
+                },
+                [&](const layers::l2::VersionRecord& version_record)
+                {
+                    merge_component(components_map, report::Component{
+                        .name       = report::escape(version_record.component_name),
+                        .version    = report::escape(version_record.version),
+                        .layer      = observation.layer,
+                        .confidence = version_record.confidence,
+                        .evidence   = {
+                            l2_evidence(observation, root)
+                        }
+                    });
                 }
             }, observation.payload);
         }
