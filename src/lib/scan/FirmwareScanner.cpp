@@ -1,3 +1,4 @@
+#include <binoriq/layers/l2/find_versions.hpp>
 #include <binoriq/scan/FirmwareScanner.hpp>
 #include <binoriq/layers/l1/OpkgParser.hpp>
 #include <binoriq/layers/l1/ApkParser.hpp>
@@ -30,6 +31,11 @@ namespace binoriq::scan {
         l1_parsers_.emplace_back(std::make_unique<layers::l1::ApkParser>());
     }
 
+    FirmwareScanner::FirmwareScanner(layers::l2::Signatures l2_signatures) : FirmwareScanner()
+    {
+        l2_signatures_ = std::move(l2_signatures);
+    }
+
     FirmwareScanner::ElfPass FirmwareScanner::scan_elf(const std::vector<fs::path>& files) const
     {
         ElfPass result;
@@ -50,6 +56,9 @@ namespace binoriq::scan {
     FirmwareScanner::LayerPass FirmwareScanner::scan_l1(const std::vector<fs::path>& files,
                                                         const fs::path& root) const
     {
+        if(l1_parsers_.empty())
+            return {};
+
         LayerPass result;
 
         for(const auto& parser : l1_parsers_)
@@ -96,6 +105,35 @@ namespace binoriq::scan {
         return result;
     }
 
+    FirmwareScanner::LayerPass FirmwareScanner::scan_l2(const std::vector<fs::path>& elf_files) const
+    {
+        if(l2_signatures_.empty())
+            return {};
+
+        LayerPass result;
+
+        for(const auto& elf : elf_files)
+        {
+            std::error_code l2_ec;
+            const auto file_buffer = utility::read_regular_file(elf, MAX_ELF_SIZE, l2_ec);
+
+            if(!file_buffer.has_value())
+            {
+                if(l2_ec)
+                    result.errors.emplace_back(ScanError{ .path = elf, .ec = l2_ec });
+                continue;
+            }
+
+            for(const auto& signature : l2_signatures_)
+            {
+                utility::append_move(result.observations,
+                    layers::l2::find_versions(*file_buffer, signature, elf));
+            }
+        }
+
+        return result;
+    }
+
     std::optional<ScanResult> FirmwareScanner::scan(const fs::path& root, std::error_code& ec) const
     {
         ec.clear();
@@ -127,6 +165,11 @@ namespace binoriq::scan {
 
         utility::append_move(result.observations, std::move(l1_pass.observations));
         utility::append_move(result.errors, std::move(l1_pass.errors));
+
+        auto l2_pass = scan_l2(result.elf);
+
+        utility::append_move(result.observations, std::move(l2_pass.observations));
+        utility::append_move(result.errors, std::move(l2_pass.errors));
 
         return result;
     }

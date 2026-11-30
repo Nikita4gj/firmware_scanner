@@ -1,5 +1,6 @@
 #pragma once
 
+#include <binoriq/layers/l2/Signature.hpp>
 #include <binoriq/layers/l1/IParser.hpp>
 #include <binoriq/scan/ScanResult.hpp>
 
@@ -36,6 +37,11 @@ namespace binoriq::scan {
             //* образах и спама в память. Настоящие базы много меньше
             static constexpr std::size_t MAX_DB_SIZE = std::size_t{64} << 20;
 
+            //* Предел размера ELF для L2 (правило 9.3): 512 МиБ. Обязан совпадать с
+            //* MAX_FILE_SIZE в ElfFile.cpp: на одном файле поиск L2 и разбор ELF
+            //* должны давать одну и ту же ошибку
+            static constexpr std::size_t MAX_ELF_SIZE = std::size_t{512} << 20;
+
             //* Методы
 
             //* ELF по магии 7F 45 4C 46. Нечитаемый файл не ELF, а ошибка на его путь
@@ -47,11 +53,19 @@ namespace binoriq::scan {
             [[nodiscard]] LayerPass scan_l1(const std::vector<std::filesystem::path>& files,
                                             const std::filesystem::path& root) const;
 
+            //* Строки версий L2 (правило 9): каждый ELF читается целиком и по нему ищется
+            //* каждая сигнатура. Больше MAX_ELF_SIZE — ошибка file_too_large, ELF-файлом
+            //* он остаётся. Ошибки открытия и чтения идут на путь файла
+            [[nodiscard]] LayerPass scan_l2(const std::vector<std::filesystem::path>& elf_files) const;
+
         public:
             //* Создание и копирование
 
-            //* Инициализирует парсеры баз пакетов L1 (Opkg, Apk)
+            //* Инициализирует парсеры баз пакетов L1 (Opkg, Apk), сигнатур L2 нет
             FirmwareScanner           ();
+
+            //* То же и сигнатуры L2
+            explicit FirmwareScanner  (layers::l2::Signatures l2_signatures);
 
             FirmwareScanner           (const FirmwareScanner&)     = delete;
             FirmwareScanner& operator=(const FirmwareScanner&)     = delete;
@@ -71,5 +85,6 @@ namespace binoriq::scan {
             //* Поля
 
             std::vector<std::unique_ptr<layers::l1::IParser>> l1_parsers_;
+            layers::l2::Signatures                            l2_signatures_;
     };
 }
